@@ -11,7 +11,7 @@ import java.util.UUID
 
 @Entity
 @Table(name = "account_history")
-class AccountHistory(
+class AccountHistoryEntity(
     @Id
     val id: UUID,
     @Column(name = "account_id", nullable = false, updatable = false)

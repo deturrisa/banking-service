@@ -6,18 +6,14 @@ import jakarta.persistence.EnumType
 import jakarta.persistence.Enumerated
 import jakarta.persistence.Id
 import jakarta.persistence.Table
-import jakarta.persistence.UniqueConstraint
 import java.time.Instant
 import java.util.UUID
 
 @Entity
 @Table(
     name = "goal_account",
-    uniqueConstraints = [
-        UniqueConstraint(name = "uk_goal_account_account_number", columnNames = ["account_number"]),
-    ],
 )
-class GoalAccount(
+class GoalAccountEntity(
     @Id
     val id: UUID,
     @Column(name = "main_account_id", nullable = false, updatable = false)

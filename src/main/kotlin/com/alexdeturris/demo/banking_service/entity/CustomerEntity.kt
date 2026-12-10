@@ -9,7 +9,7 @@ import java.util.UUID
 
 @Entity
 @Table(name = "customer")
-class Customer(
+class CustomerEntity(
     @Id
     val id: UUID,
     @Column(name = "name", nullable = false)

@@ -6,7 +6,6 @@ import jakarta.persistence.EnumType
 import jakarta.persistence.Enumerated
 import jakarta.persistence.Id
 import jakarta.persistence.Table
-import jakarta.persistence.UniqueConstraint
 import java.math.BigDecimal
 import java.time.Instant
 import java.util.UUID
@@ -14,12 +13,8 @@ import java.util.UUID
 @Entity
 @Table(
     name = "main_account",
-    uniqueConstraints = [
-        UniqueConstraint(name = "uk_main_account_customer_id", columnNames = ["customer_id"]),
-        UniqueConstraint(name = "uk_main_account_account_number", columnNames = ["account_number"]),
-    ],
 )
-class MainAccount(
+class MainAccountEntity(
     @Id
     val id: UUID,
     @Column(name = "customer_id", nullable = false, updatable = false)
