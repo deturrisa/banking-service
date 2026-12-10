@@ -7,5 +7,5 @@ import org.springframework.boot.runApplication
 class BankingServiceApplication
 
 fun main(args: Array<String>) {
-	runApplication<BankingServiceApplication>(*args)
+    runApplication<BankingServiceApplication>(*args)
 }
