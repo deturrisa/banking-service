@@ -1,3 +1,4 @@
+-- Assumes part of onboarding journey where customer creation succeeded and awaiting account creation
 INSERT INTO customer (id, name, created_at, updated_at) VALUES
     ('4f9d3a1e-7c2b-4e8a-9d15-3b6f0a82c741', 'Aria Whitfield', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
     ('b27e6c04-91af-4d3b-8f52-e0a94d1c6b38', 'Marcus Chen', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
