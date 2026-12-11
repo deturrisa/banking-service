@@ -2,7 +2,6 @@ package com.alexdeturris.demo.banking_service.service
 
 import com.alexdeturris.demo.banking_service.entity.OperationType
 import com.alexdeturris.demo.banking_service.entity.TransactionSnapshot
-import com.alexdeturris.demo.banking_service.entity.TransactionStatus
 import com.alexdeturris.demo.banking_service.entity.TransactionType
 import com.alexdeturris.demo.banking_service.repository.TransactionSnapshotRepository
 import com.alexdeturris.demo.banking_service.util.UnitTest
@@ -21,6 +20,7 @@ import java.math.BigDecimal
 import java.time.Instant
 import java.util.UUID
 import java.util.concurrent.atomic.AtomicInteger
+import com.alexdeturris.demo.banking_service.entity.TransactionStatus as TransactionSnapshotStatus
 
 @UnitTest
 class IdempotentPhaseRunnerTest {
@@ -34,10 +34,11 @@ class IdempotentPhaseRunnerTest {
     fun setup() {
         whenever(transactionManager.getTransaction(any())).thenReturn(transactionStatus)
 
-        runner = IdempotentPhaseRunner(
-            transactionManager = transactionManager,
-            snapshotRepository = snapshotRepository,
-        )
+        runner =
+            IdempotentPhaseRunner(
+                transactionManager = transactionManager,
+                snapshotRepository = snapshotRepository,
+            )
     }
 
     @Test
@@ -46,16 +47,17 @@ class IdempotentPhaseRunnerTest {
         whenever(snapshotRepository.findByRequestId(requestId)).thenReturn(null)
         val workCalls = AtomicInteger(0)
 
-        val result = runner.idempotent(
-            requestId = requestId,
-            operationType = OperationType.CREATE_MAIN_ACCOUNT,
-            resolvePrevious = { error("should not resolve") },
-        ) {
-            runInPhase("create-main-account") {
-                workCalls.incrementAndGet()
-                "created"
+        val result =
+            runner.idempotent(
+                requestId = requestId,
+                operationType = OperationType.CREATE_MAIN_ACCOUNT,
+                resolvePrevious = { error("should not resolve") },
+            ) {
+                runInPhase("create-main-account") {
+                    workCalls.incrementAndGet()
+                    "created"
+                }
             }
-        }
 
         assertThat(result).isEqualTo("created")
         assertThat(workCalls.get()).isEqualTo(1)
@@ -64,27 +66,29 @@ class IdempotentPhaseRunnerTest {
     }
 
     @Test
-    fun `Given existing snapshot for same operation When idempotent runs Then previous result is returned and work is skipped`() {
+    fun `Given existing snapshot for same operation When idempotent runs Then previous result is returned`() {
         val requestId = UUID.randomUUID().toString()
         val accountId = UUID.randomUUID()
-        val existingSnapshot = snapshot(
-            requestId = requestId,
-            accountId = accountId,
-            operationType = OperationType.CREATE_MAIN_ACCOUNT,
-        )
+        val existingSnapshot =
+            snapshot(
+                requestId = requestId,
+                accountId = accountId,
+                operationType = OperationType.CREATE_MAIN_ACCOUNT,
+            )
         whenever(snapshotRepository.findByRequestId(requestId)).thenReturn(existingSnapshot)
         val workCalls = AtomicInteger(0)
 
-        val result = runner.idempotent(
-            requestId = requestId,
-            operationType = OperationType.CREATE_MAIN_ACCOUNT,
-            resolvePrevious = { existing -> existing.accountId },
-        ) {
-            runInPhase("create-main-account") {
-                workCalls.incrementAndGet()
-                UUID.randomUUID()
+        val result =
+            runner.idempotent(
+                requestId = requestId,
+                operationType = OperationType.CREATE_MAIN_ACCOUNT,
+                resolvePrevious = { existing -> existing.accountId },
+            ) {
+                runInPhase("create-main-account") {
+                    workCalls.incrementAndGet()
+                    UUID.randomUUID()
+                }
             }
-        }
 
         assertThat(result).isEqualTo(accountId)
         assertThat(workCalls.get()).isEqualTo(0)
@@ -94,22 +98,24 @@ class IdempotentPhaseRunnerTest {
     @Test
     fun `Given existing snapshot for different operation When idempotent runs Then validation error is thrown`() {
         val requestId = UUID.randomUUID().toString()
-        val existingSnapshot = snapshot(
-            requestId = requestId,
-            accountId = UUID.randomUUID(),
-            operationType = OperationType.DEPOSIT,
-        )
+        val existingSnapshot =
+            snapshot(
+                requestId = requestId,
+                accountId = UUID.randomUUID(),
+                operationType = OperationType.DEPOSIT,
+            )
         whenever(snapshotRepository.findByRequestId(requestId)).thenReturn(existingSnapshot)
 
-        val thrown = assertThrows<IllegalArgumentException> {
-            runner.idempotent(
-                requestId = requestId,
-                operationType = OperationType.CREATE_MAIN_ACCOUNT,
-                resolvePrevious = { error("should not resolve") },
-            ) {
-                runInPhase("create-main-account") { "should not run" }
+        val thrown =
+            assertThrows<IllegalArgumentException> {
+                runner.idempotent(
+                    requestId = requestId,
+                    operationType = OperationType.CREATE_MAIN_ACCOUNT,
+                    resolvePrevious = { error("should not resolve") },
+                ) {
+                    runInPhase("create-main-account") { "should not run" }
+                }
             }
-        }
 
         assertThat(thrown.message).contains("already used for DEPOSIT")
         verify(transactionManager, never()).getTransaction(any())
@@ -119,13 +125,14 @@ class IdempotentPhaseRunnerTest {
     fun `Given non-transactional phase When run is called Then work runs without opening a transaction`() {
         val workCalls = AtomicInteger(0)
 
-        val result = runner.run(
-            phaseIdentifier = "side-effect",
-            transactional = false,
-        ) {
-            workCalls.incrementAndGet()
-            "ok"
-        }
+        val result =
+            runner.run(
+                phaseIdentifier = "side-effect",
+                transactional = false,
+            ) {
+                workCalls.incrementAndGet()
+                "ok"
+            }
 
         assertThat(result).isEqualTo("ok")
         assertThat(workCalls.get()).isEqualTo(1)
@@ -138,20 +145,22 @@ class IdempotentPhaseRunnerTest {
         whenever(snapshotRepository.findByRequestId(requestId)).thenReturn(null)
         val phases = mutableListOf<String>()
 
-        val result = runner.idempotent(
-            requestId = requestId,
-            operationType = OperationType.CREATE_MAIN_ACCOUNT,
-            resolvePrevious = { error("should not resolve") },
-        ) {
-            val created = runInPhase("create-main-account") {
-                phases += "create"
-                "account-1"
+        val result =
+            runner.idempotent(
+                requestId = requestId,
+                operationType = OperationType.CREATE_MAIN_ACCOUNT,
+                resolvePrevious = { error("should not resolve") },
+            ) {
+                val created =
+                    runInPhase("create-main-account") {
+                        phases += "create"
+                        "account-1"
+                    }
+                alsoInPhase("demo-log") {
+                    phases += "log"
+                }
+                created
             }
-            alsoInPhase("demo-log") {
-                phases += "log"
-            }
-            created
-        }
 
         assertThat(result).isEqualTo("account-1")
         assertThat(phases).containsExactly("create", "log")
@@ -167,7 +176,7 @@ class IdempotentPhaseRunnerTest {
         accountId = accountId,
         amount = BigDecimal.ZERO,
         operationType = operationType,
-        status = TransactionStatus.COMPLETED,
+        status = TransactionSnapshotStatus.COMPLETED,
         requestId = requestId,
         timestamp = Instant.now(),
     )
