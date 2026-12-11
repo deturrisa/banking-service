@@ -6,6 +6,7 @@ import com.alexdeturris.demo.banking_service.model.MainAccountCreationRequest
 import com.alexdeturris.demo.banking_service.repository.MainAccountRepository
 import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Transactional
 import java.time.Clock
 
 @Service
@@ -17,6 +18,7 @@ class MainAccountService(
 ) {
     private val logger = LoggerFactory.getLogger(this::class.java)
 
+    @Transactional
     fun create(request: MainAccountCreationRequest) =
         with(request) {
             logger.info("Account creation requested at: $clientTimestamp")

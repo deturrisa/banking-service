@@ -6,11 +6,14 @@ import com.alexdeturris.demo.banking_service.model.MainAccountCreationRequest
 import com.alexdeturris.demo.banking_service.repository.MainAccountRepository
 import com.alexdeturris.demo.banking_service.util.UnitTest
 import com.nhaarman.mockitokotlin2.any
+import com.nhaarman.mockitokotlin2.doThrow
+import com.nhaarman.mockitokotlin2.eq
 import com.nhaarman.mockitokotlin2.verify
 import com.nhaarman.mockitokotlin2.whenever
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 import org.mockito.Mockito.mock
 import java.math.BigDecimal
 import java.time.Clock
@@ -108,7 +111,36 @@ class MainAccountServiceTest {
     }
 
     @Test
-    fun `Given the ledger write fails When account creation runs Then the account creation rolls back entirely`() {}
+    fun `Given the ledger write fails When account creation runs Then the account creation rolls back entirely`() {
+        // Given
+        val customerId = getRandomCustomerId()
+        val requestId = UUID.randomUUID().toString()
+        val amount = BigDecimal("10000")
+        val request =
+            MainAccountCreationRequest(
+                requestId = requestId,
+                customerId = customerId,
+                denomination = "PHP",
+                clientTimestamp = Instant.now(),
+                amount = amount,
+            )
+
+        val ledgerFailure = RuntimeException("Ledger write failed")
+
+        whenever(repository.save(any()))
+            .thenAnswer { invocation -> invocation.getArgument<MainAccountEntity>(0) }
+
+        doThrow(ledgerFailure)
+            .whenever(transactionService)
+            .postMainAccountCreationTransaction(eq(requestId), any(), eq(amount))
+
+        // When / Then
+        val thrown = assertThrows<RuntimeException> { service.create(request) }
+
+        assertThat(thrown).isSameAs(ledgerFailure)
+        verify(repository).save(any())
+        verify(transactionService).postMainAccountCreationTransaction(eq(requestId), any(), eq(amount))
+    }
 
     @Test
     fun `Given a repeated requestId for account creation When request is sent Then the original result is returned`() {
