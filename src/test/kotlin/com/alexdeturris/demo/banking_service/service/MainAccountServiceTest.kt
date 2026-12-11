@@ -12,6 +12,7 @@ import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.mockito.Mockito.mock
+import java.math.BigDecimal
 import java.time.Clock
 import java.time.Instant
 import java.util.UUID
@@ -42,7 +43,7 @@ class MainAccountServiceTest {
     }
 
     @Test
-    fun `Given a valid account creation request When request is sent Then account is created`() {
+    fun `Given a valid account creation request with no amount When request is sent Then account is created`() {
         // Given
         val customerId = getRandomCustomerId()
         val requestId = UUID.randomUUID().toString()
@@ -69,6 +70,37 @@ class MainAccountServiceTest {
             assertEquals("PHP", denomination)
 
             verify(transactionService).postMainAccountCreationTransaction(requestId, this, null)
+        }
+    }
+
+    @Test
+    fun `Given a valid account creation request with an amount When request is sent Then account is created`() {
+        // Given
+        val customerId = getRandomCustomerId()
+        val requestId = UUID.randomUUID().toString()
+        val request =
+            MainAccountCreationRequest(
+                requestId = requestId,
+                customerId = customerId,
+                denomination = "PHP",
+                clientTimestamp = Instant.now(),
+                amount = BigDecimal("10000"),
+            )
+
+        whenever(repository.save(any()))
+            .thenAnswer { invocation -> invocation.getArgument<MainAccountEntity>(0) }
+
+        // When
+        service.create(request).run {
+            // Then
+            assertTrue(id.toString().isNotEmpty())
+            assertTrue(accountNumber.isNotEmpty())
+            assertThat(status).isEqualTo(AccountStatus.ACTIVE)
+            assertEquals(customerId, customerId)
+            assertEquals(AccountStatus.ACTIVE, status)
+            assertEquals("PHP", denomination)
+
+            verify(transactionService).postMainAccountCreationTransaction(requestId, this, BigDecimal("10000"))
         }
     }
 
