@@ -18,8 +18,8 @@ class GoalAccountEntity(
     val id: UUID,
     @Column(name = "customer_id", nullable = false, updatable = false)
     val customerId: UUID,
-    @Column(name = "account_name", nullable = false, updatable = false)
-    val name: String,
+    @Column(name = "account_name", nullable = true, updatable = false)
+    val name: String?,
     @Column(name = "main_account_id", nullable = false, updatable = false)
     val mainAccountId: UUID,
     @Enumerated(EnumType.STRING)
