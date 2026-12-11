@@ -24,8 +24,6 @@ class MainAccountEntity(
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false, length = 16)
     val status: AccountStatus,
-    @Column(name = "balance", nullable = false, precision = 19, scale = 4)
-    val balance: BigDecimal,
     @Column(name = "denomination", nullable = false, length = 3)
     val denomination: String,
     @Column(name = "created_at", nullable = false, updatable = false)
