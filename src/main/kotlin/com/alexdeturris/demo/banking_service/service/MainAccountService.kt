@@ -13,12 +13,14 @@ class MainAccountService(
     private val clock: Clock,
     private val repository: MainAccountRepository,
     private val transactionService: TransactionService,
+    private val validationService: ValidationService,
 ) {
     private val logger = LoggerFactory.getLogger(this::class.java)
 
     fun create(request: MainAccountCreationRequest) =
         with(request) {
             logger.info("Account creation requested at: $clientTimestamp")
+            validateRequest()
             MainAccountEntity
                 .from(request, clock.instant())
                 .run(repository::save)
@@ -26,4 +28,6 @@ class MainAccountService(
                 .run(MainAccount::from)
                 .also { transactionService.postMainAccountCreationTransaction(requestId, it, amount) }
         }
+
+    private fun MainAccountCreationRequest.validateRequest() = validationService.validate(this)
 }

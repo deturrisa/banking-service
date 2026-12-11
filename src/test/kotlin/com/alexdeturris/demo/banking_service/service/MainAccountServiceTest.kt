@@ -27,11 +27,14 @@ class MainAccountServiceTest {
 
     private val transactionService: TransactionService = mock()
 
+    private val validationService: ValidationService = mock()
+
     private val service: MainAccountService by lazy {
         MainAccountService(
             clock = clock,
             repository = repository,
             transactionService = transactionService,
+            validationService = validationService,
         )
     }
 
@@ -103,12 +106,6 @@ class MainAccountServiceTest {
             verify(transactionService).postMainAccountCreationTransaction(requestId, this, BigDecimal("10000"))
         }
     }
-
-    @Test
-    fun `Given a customer that does not exist When request is sent Then creation is rejected`() {}
-
-    @Test
-    fun `Given a customer that already has a main account When request is sent Then creation is rejected`() {}
 
     @Test
     fun `Given the ledger write fails When account creation runs Then the account creation rolls back entirely`() {}
