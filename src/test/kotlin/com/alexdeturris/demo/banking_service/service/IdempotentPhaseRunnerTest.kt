@@ -16,7 +16,6 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.mockito.Mockito.mock
 import org.springframework.transaction.PlatformTransactionManager
-import org.springframework.transaction.TransactionDefinition
 import org.springframework.transaction.TransactionStatus
 import java.math.BigDecimal
 import java.time.Instant
@@ -33,8 +32,7 @@ class IdempotentPhaseRunnerTest {
 
     @BeforeEach
     fun setup() {
-        whenever(transactionManager.getTransaction(any()))
-            .thenReturn(transactionStatus)
+        whenever(transactionManager.getTransaction(any())).thenReturn(transactionStatus)
 
         runner = IdempotentPhaseRunner(
             transactionManager = transactionManager,
@@ -103,7 +101,7 @@ class IdempotentPhaseRunnerTest {
         )
         whenever(snapshotRepository.findByRequestId(requestId)).thenReturn(existingSnapshot)
 
-        val error = assertThrows<IllegalArgumentException> {
+        val thrown = assertThrows<IllegalArgumentException> {
             runner.idempotent(
                 requestId = requestId,
                 operationType = OperationType.CREATE_MAIN_ACCOUNT,
@@ -113,7 +111,7 @@ class IdempotentPhaseRunnerTest {
             }
         }
 
-        assertThat(error.message).contains("already used for DEPOSIT")
+        assertThat(thrown.message).contains("already used for DEPOSIT")
         verify(transactionManager, never()).getTransaction(any())
     }
 
@@ -145,12 +143,14 @@ class IdempotentPhaseRunnerTest {
             operationType = OperationType.CREATE_MAIN_ACCOUNT,
             resolvePrevious = { error("should not resolve") },
         ) {
-            runInPhase("create-main-account") {
+            val created = runInPhase("create-main-account") {
                 phases += "create"
-            }.alsoInPhase("demo-log") {
+                "account-1"
+            }
+            alsoInPhase("demo-log") {
                 phases += "log"
             }
-            "account-1"
+            created
         }
 
         assertThat(result).isEqualTo("account-1")
