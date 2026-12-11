@@ -1,5 +1,6 @@
 package com.alexdeturris.demo.banking_service.entity
 
+import com.alexdeturris.demo.banking_service.model.MainAccountCreationRequest
 import jakarta.persistence.Column
 import jakarta.persistence.Entity
 import jakarta.persistence.EnumType
@@ -19,7 +20,7 @@ class MainAccountEntity(
     @Column(name = "customer_id", nullable = false, updatable = false)
     val customerId: String,
     @Column(name = "account_number", nullable = false, length = 34)
-    val accountNumber: String,
+    val accountNumber: String, // TODO replace with luhn algorithm
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false, length = 16)
     val status: AccountStatus,
@@ -29,4 +30,21 @@ class MainAccountEntity(
     val createdAt: Instant,
     @Column(name = "updated_at", nullable = false, updatable = false)
     var updatedAt: Instant,
-)
+) {
+    companion object {
+        fun from(
+            request: MainAccountCreationRequest,
+            timestamp: Instant,
+        ) = with(request) {
+            MainAccountEntity(
+                id = UUID.randomUUID(),
+                customerId = customerId,
+                accountNumber = UUID.randomUUID().toString(),
+                status = AccountStatus.ACTIVE,
+                denomination = denomination,
+                createdAt = timestamp,
+                updatedAt = timestamp,
+            )
+        }
+    }
+}

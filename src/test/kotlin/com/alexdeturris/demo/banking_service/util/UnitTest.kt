@@ -1,3 +1,8 @@
 package com.alexdeturris.demo.banking_service.util
 
-annotation class a()
+import org.junit.jupiter.api.Tag
+
+@Target(AnnotationTarget.CLASS)
+@Retention(AnnotationRetention.RUNTIME)
+@Tag("unit")
+annotation class UnitTest
