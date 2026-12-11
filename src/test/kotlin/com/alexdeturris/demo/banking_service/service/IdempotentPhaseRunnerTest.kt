@@ -33,7 +33,7 @@ class IdempotentPhaseRunnerTest {
 
     @BeforeEach
     fun setup() {
-        whenever(transactionManager.getTransaction(any<TransactionDefinition>()))
+        whenever(transactionManager.getTransaction(any()))
             .thenReturn(transactionStatus)
 
         runner = IdempotentPhaseRunner(
@@ -44,12 +44,10 @@ class IdempotentPhaseRunnerTest {
 
     @Test
     fun `Given no existing snapshot When idempotent runs Then work is executed inside a transaction`() {
-        // Given
         val requestId = UUID.randomUUID().toString()
         whenever(snapshotRepository.findByRequestId(requestId)).thenReturn(null)
         val workCalls = AtomicInteger(0)
 
-        // When
         val result = runner.idempotent(
             requestId = requestId,
             operationType = OperationType.CREATE_MAIN_ACCOUNT,
@@ -61,7 +59,6 @@ class IdempotentPhaseRunnerTest {
             }
         }
 
-        // Then
         assertThat(result).isEqualTo("created")
         assertThat(workCalls.get()).isEqualTo(1)
         verify(transactionManager).getTransaction(any())
@@ -70,18 +67,16 @@ class IdempotentPhaseRunnerTest {
 
     @Test
     fun `Given existing snapshot for same operation When idempotent runs Then previous result is returned and work is skipped`() {
-        // Given
         val requestId = UUID.randomUUID().toString()
         val accountId = UUID.randomUUID()
-        val snapshot = snapshot(
+        val existingSnapshot = snapshot(
             requestId = requestId,
             accountId = accountId,
             operationType = OperationType.CREATE_MAIN_ACCOUNT,
         )
-        whenever(snapshotRepository.findByRequestId(requestId)).thenReturn(snapshot)
+        whenever(snapshotRepository.findByRequestId(requestId)).thenReturn(existingSnapshot)
         val workCalls = AtomicInteger(0)
 
-        // When
         val result = runner.idempotent(
             requestId = requestId,
             operationType = OperationType.CREATE_MAIN_ACCOUNT,
@@ -93,7 +88,6 @@ class IdempotentPhaseRunnerTest {
             }
         }
 
-        // Then
         assertThat(result).isEqualTo(accountId)
         assertThat(workCalls.get()).isEqualTo(0)
         verify(transactionManager, never()).getTransaction(any())
@@ -101,16 +95,14 @@ class IdempotentPhaseRunnerTest {
 
     @Test
     fun `Given existing snapshot for different operation When idempotent runs Then validation error is thrown`() {
-        // Given
         val requestId = UUID.randomUUID().toString()
-        val snapshot = snapshot(
+        val existingSnapshot = snapshot(
             requestId = requestId,
             accountId = UUID.randomUUID(),
             operationType = OperationType.DEPOSIT,
         )
-        whenever(snapshotRepository.findByRequestId(requestId)).thenReturn(snapshot)
+        whenever(snapshotRepository.findByRequestId(requestId)).thenReturn(existingSnapshot)
 
-        // When / Then
         val error = assertThrows<IllegalArgumentException> {
             runner.idempotent(
                 requestId = requestId,
@@ -127,10 +119,8 @@ class IdempotentPhaseRunnerTest {
 
     @Test
     fun `Given non-transactional phase When run is called Then work runs without opening a transaction`() {
-        // Given
         val workCalls = AtomicInteger(0)
 
-        // When
         val result = runner.run(
             phaseIdentifier = "side-effect",
             transactional = false,
@@ -139,20 +129,17 @@ class IdempotentPhaseRunnerTest {
             "ok"
         }
 
-        // Then
         assertThat(result).isEqualTo("ok")
         assertThat(workCalls.get()).isEqualTo(1)
         verify(transactionManager, never()).getTransaction(any())
     }
 
     @Test
-    fun `Given chained phases When alsoInPhase is used Then both phases run and context is returned`() {
-        // Given
+    fun `Given chained phases When alsoInPhase is used Then both phases run`() {
         val requestId = UUID.randomUUID().toString()
         whenever(snapshotRepository.findByRequestId(requestId)).thenReturn(null)
         val phases = mutableListOf<String>()
 
-        // When
         val result = runner.idempotent(
             requestId = requestId,
             operationType = OperationType.CREATE_MAIN_ACCOUNT,
@@ -160,13 +147,12 @@ class IdempotentPhaseRunnerTest {
         ) {
             runInPhase("create-main-account") {
                 phases += "create"
-                "account-1"
             }.alsoInPhase("demo-log") {
                 phases += "log"
             }
+            "account-1"
         }
 
-        // Then
         assertThat(result).isEqualTo("account-1")
         assertThat(phases).containsExactly("create", "log")
     }

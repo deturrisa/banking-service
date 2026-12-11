@@ -69,6 +69,18 @@ class IdempotentContext(
         block(this)
     }
 
+    @JvmName("runInPhaseUnit")
+    fun runInPhase(
+        phaseIdentifier: String,
+        transactional: Boolean = true,
+        block: IdempotentContext.() -> Unit,
+    ): IdempotentContext {
+        phaseRunner.run(phaseIdentifier, transactional) {
+            block(this)
+        }
+        return this
+    }
+
     fun alsoInPhase(
         phaseIdentifier: String,
         transactional: Boolean = true,
