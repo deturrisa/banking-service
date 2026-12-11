@@ -9,7 +9,7 @@ class TransactionService {
     fun postMainAccountCreationTransaction(
         requestId: String,
         account: MainAccount,
-        amount: BigDecimal,
+        amount: BigDecimal?,
     ) {
         TODO("Not yet implemented")
     }

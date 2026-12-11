@@ -8,5 +8,5 @@ data class MainAccountCreationRequest(
     val customerId: String,
     val denomination: String = "PHP",
     val clientTimestamp: Instant,
-    val amount: BigDecimal,
+    val amount: BigDecimal?,
 )

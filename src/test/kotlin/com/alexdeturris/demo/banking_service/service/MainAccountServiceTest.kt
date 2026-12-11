@@ -12,7 +12,6 @@ import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.mockito.Mockito.mock
-import java.math.BigDecimal
 import java.time.Clock
 import java.time.Instant
 import java.util.UUID
@@ -47,14 +46,13 @@ class MainAccountServiceTest {
         // Given
         val customerId = getRandomCustomerId()
         val requestId = UUID.randomUUID().toString()
-        val amount = BigDecimal.ZERO
         val request =
             MainAccountCreationRequest(
                 requestId = requestId,
                 customerId = customerId,
                 denomination = "PHP",
-                amount = amount,
                 clientTimestamp = Instant.now(),
+                amount = null,
             )
 
         whenever(repository.save(any()))
@@ -70,7 +68,7 @@ class MainAccountServiceTest {
             assertEquals(AccountStatus.ACTIVE, status)
             assertEquals("PHP", denomination)
 
-            verify(transactionService).postMainAccountCreationTransaction(requestId, this, amount)
+            verify(transactionService).postMainAccountCreationTransaction(requestId, this, null)
         }
     }
 
