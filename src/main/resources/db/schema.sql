@@ -12,9 +12,11 @@ CREATE TABLE IF NOT EXISTS main_account (
     account_number VARCHAR(34)              NOT NULL,
     status         VARCHAR(16)              NOT NULL,
     denomination   VARCHAR(3)               NOT NULL,
+    request_id     VARCHAR(64)              NOT NULL,
     created_at     TIMESTAMP WITH TIME ZONE NOT NULL,
     updated_at     TIMESTAMP WITH TIME ZONE NOT NULL,
     CONSTRAINT pk_main_account PRIMARY KEY (id),
+    CONSTRAINT uk_main_account_request_id UNIQUE (request_id),
     CONSTRAINT uk_main_account_customer_id UNIQUE (customer_id),
     CONSTRAINT uk_main_account_account_number UNIQUE (account_number),
     CONSTRAINT ck_main_account_status CHECK (status IN ('ACTIVE', 'CLOSED'))

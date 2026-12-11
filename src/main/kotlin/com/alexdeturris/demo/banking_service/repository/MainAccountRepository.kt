@@ -6,4 +6,6 @@ import org.springframework.stereotype.Repository
 import java.util.UUID
 
 @Repository
-interface MainAccountRepository : JpaRepository<MainAccountEntity, UUID>
+interface MainAccountRepository : JpaRepository<MainAccountEntity, UUID> {
+    fun findByRequestId(requestId: String): MainAccountEntity?
+}

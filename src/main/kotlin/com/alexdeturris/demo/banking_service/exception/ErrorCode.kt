@@ -4,4 +4,5 @@ enum class ErrorCode(
     val code: String,
 ) {
     CUSTOMER_NOT_FOUND("ERROR_BS_01"),
+    IDEMPOTENCY_KEY_CONFLICT("ERROR_BS_02"),
 }
