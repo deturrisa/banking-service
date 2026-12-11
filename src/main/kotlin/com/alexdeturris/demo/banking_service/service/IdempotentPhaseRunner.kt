@@ -13,9 +13,10 @@ class IdempotentPhaseRunner(
     transactionManager: PlatformTransactionManager,
     private val snapshotRepository: TransactionSnapshotRepository,
 ) {
-    private val tx = TransactionTemplate(transactionManager).apply {
-        propagationBehavior = TransactionDefinition.PROPAGATION_REQUIRES_NEW
-    }
+    private val tx =
+        TransactionTemplate(transactionManager).apply {
+            propagationBehavior = TransactionDefinition.PROPAGATION_REQUIRES_NEW
+        }
 
     fun <T> idempotent(
         requestId: String,
@@ -34,11 +35,12 @@ class IdempotentPhaseRunner(
             return resolvePrevious(existing)
         }
 
-        val context = IdempotentContext(
-            requestId = requestId,
-            operationType = operationType,
-            phaseRunner = this,
-        )
+        val context =
+            IdempotentContext(
+                requestId = requestId,
+                operationType = operationType,
+                phaseRunner = this,
+            )
         return context.block()
     }
 
@@ -65,9 +67,10 @@ class IdempotentContext(
         phaseIdentifier: String,
         transactional: Boolean = true,
         block: IdempotentContext.() -> R,
-    ): R = phaseRunner.run(phaseIdentifier, transactional) {
-        block(this)
-    }
+    ): R =
+        phaseRunner.run(phaseIdentifier, transactional) {
+            block(this)
+        }
 
     fun alsoInPhase(
         phaseIdentifier: String,
