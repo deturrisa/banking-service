@@ -22,6 +22,7 @@ CREATE TABLE IF NOT EXISTS main_account (
 
 CREATE TABLE IF NOT EXISTS goal_account (
     id              UUID                     NOT NULL,
+    customer_id    UUID                      NOT NULL,
     main_account_id UUID                     NOT NULL,
     account_number  VARCHAR(34)              NOT NULL,
     status          VARCHAR(16)              NOT NULL,
