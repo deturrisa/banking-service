@@ -8,7 +8,7 @@ CREATE TABLE IF NOT EXISTS customer (
 
 CREATE TABLE IF NOT EXISTS main_account (
     id             UUID                     NOT NULL,
-    customer_id    UUID                     NOT NULL,
+    customer_id    VARCHAR(10)                      NOT NULL,
     account_number VARCHAR(34)              NOT NULL,
     status         VARCHAR(16)              NOT NULL,
     denomination   VARCHAR(3)               NOT NULL,
@@ -22,7 +22,7 @@ CREATE TABLE IF NOT EXISTS main_account (
 
 CREATE TABLE IF NOT EXISTS goal_account (
     id              UUID                     NOT NULL,
-    customer_id     UUID                     NOT NULL,
+    customer_id     VARCHAR(10)              NOT NULL,
     account_name    VARCHAR(25)              NULL,
     main_account_id UUID                     NOT NULL,
     account_number  VARCHAR(34)              NOT NULL,
@@ -62,7 +62,7 @@ CREATE TABLE IF NOT EXISTS transaction_snapshot (
 CREATE TABLE IF NOT EXISTS account_history (
     id           UUID                     NOT NULL,
     account_id   UUID                     NOT NULL,
-    customer_id   UUID                     NOT NULL,
+    customer_id  VARCHAR(10)                      NOT NULL,
     account_type VARCHAR(16)              NOT NULL,
     status       VARCHAR(16)              NOT NULL,
     timestamp    TIMESTAMP WITH TIME ZONE NOT NULL,

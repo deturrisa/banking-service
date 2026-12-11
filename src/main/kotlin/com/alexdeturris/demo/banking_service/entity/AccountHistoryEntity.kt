@@ -17,7 +17,7 @@ class AccountHistoryEntity(
     @Column(name = "account_id", nullable = false, updatable = false)
     val accountId: UUID,
     @Column(name = "customer_id", nullable = false, updatable = false)
-    val customerId: UUID,
+    val customerId: String,
     @Enumerated(EnumType.STRING)
     @Column(name = "account_type", nullable = false, length = 16, updatable = false)
     val accountType: AccountType,

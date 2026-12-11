@@ -17,7 +17,7 @@ class MainAccountEntity(
     @Id
     val id: UUID,
     @Column(name = "customer_id", nullable = false, updatable = false)
-    val customerId: UUID,
+    val customerId: String,
     @Column(name = "account_number", nullable = false, length = 34)
     val accountNumber: String,
     @Enumerated(EnumType.STRING)

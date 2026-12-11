@@ -17,7 +17,7 @@ class GoalAccountEntity(
     @Id
     val id: UUID,
     @Column(name = "customer_id", nullable = false, updatable = false)
-    val customerId: UUID,
+    val customerId: String,
     @Column(name = "account_name", nullable = true, updatable = false)
     val name: String?,
     @Column(name = "main_account_id", nullable = false, updatable = false)
