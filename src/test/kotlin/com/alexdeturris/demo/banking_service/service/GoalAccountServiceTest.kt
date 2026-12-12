@@ -9,6 +9,8 @@ import com.alexdeturris.demo.banking_service.repository.MainAccountRepository
 import com.alexdeturris.demo.banking_service.repository.TransactionSnapshotRepository
 import com.alexdeturris.demo.banking_service.util.TestFixtures
 import com.alexdeturris.demo.banking_service.util.TestFixtures.generateGoalAccountCreationRequest
+import com.alexdeturris.demo.banking_service.util.TestFixtures.generateMainAccountCreationRequest
+import com.alexdeturris.demo.banking_service.util.TestFixtures.generateMainAccountEntity
 import com.alexdeturris.demo.banking_service.util.UnitTest
 import com.nhaarman.mockitokotlin2.any
 import com.nhaarman.mockitokotlin2.verify
@@ -18,6 +20,7 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.mockito.Mockito.mock
 import java.time.Clock
+import java.util.Optional
 
 @UnitTest
 class GoalAccountServiceTest {
@@ -59,8 +62,8 @@ class GoalAccountServiceTest {
         // Given
         val request = generateGoalAccountCreationRequest(name = "Disneyland Trip")
         whenever(customerRepository.existsById(request.customerId)).thenReturn(true)
-        whenever(mainAccountRepository.existsById(request.mainAccountId)).thenReturn(true)
-        whenever(mainAccountRepository.existsByIdAndCustomerId(request.mainAccountId, request.customerId)).thenReturn(true)
+        whenever(mainAccountRepository.findById(request.mainAccountId))
+            .thenReturn(Optional.of(generateMainAccountEntity(generateMainAccountCreationRequest(customerId = request.customerId))))
         whenever(repository.save(any()))
             .thenAnswer { invocation -> invocation.getArgument<GoalAccountEntity>(0) }
 

@@ -10,6 +10,7 @@ import com.alexdeturris.demo.banking_service.repository.MainAccountRepository
 import com.alexdeturris.demo.banking_service.util.TestFixtures.generateCustomerId
 import com.alexdeturris.demo.banking_service.util.TestFixtures.generateGoalAccountCreationRequest
 import com.alexdeturris.demo.banking_service.util.TestFixtures.generateMainAccountCreationRequest
+import com.alexdeturris.demo.banking_service.util.TestFixtures.generateMainAccountEntity
 import com.alexdeturris.demo.banking_service.util.UnitTest
 import com.nhaarman.mockitokotlin2.any
 import com.nhaarman.mockitokotlin2.whenever
@@ -19,6 +20,7 @@ import org.junit.jupiter.api.assertThrows
 import org.mockito.Mockito.mock
 import org.mockito.Mockito.never
 import org.mockito.Mockito.verify
+import java.util.Optional
 
 @UnitTest
 class ValidationServiceTest {
@@ -69,7 +71,7 @@ class ValidationServiceTest {
         // Given
         val request = generateGoalAccountCreationRequest()
         whenever(customerRepository.existsById(request.customerId)).thenReturn(true)
-        whenever(mainAccountRepository.existsById(request.mainAccountId)).thenReturn(false)
+        whenever(mainAccountRepository.findById(request.mainAccountId)).thenReturn(Optional.empty())
 
         // When
         val thrown = assertThrows<RecordDoesNotExistException> { service.validate(request) }
@@ -83,25 +85,25 @@ class ValidationServiceTest {
     fun `Given a parent main account that belongs to a different customer When goal account creation request is sent Then exception thrown`() {
         // Given
         val request = generateGoalAccountCreationRequest()
+        val foreignAccount = generateMainAccountEntity()
         whenever(customerRepository.existsById(request.customerId)).thenReturn(true)
-        whenever(mainAccountRepository.existsById(request.mainAccountId)).thenReturn(true)
-        whenever(mainAccountRepository.existsByIdAndCustomerId(request.mainAccountId, request.customerId)).thenReturn(false)
+        whenever(mainAccountRepository.findById(request.mainAccountId)).thenReturn(Optional.of(foreignAccount))
 
         // When
         val thrown = assertThrows<ValidationException> { service.validate(request) }
 
         // Then
         assertThat(thrown.errorCode).isEqualTo(ErrorCode.MAIN_ACCOUNT_INVALID_OWNERSHIP.code)
-        assertThat(thrown.message).contains(request.mainAccountId.toString(), request.customerId)
+        assertThat(thrown.message).contains(foreignAccount.id.toString(), request.customerId)
     }
 
     @Test
     fun `Given the goal account limit for the main account is reached When goal account creation request is sent Then creation is rejected`() {
         // Given
         val request = generateGoalAccountCreationRequest()
+        val ownedAccount = generateMainAccountEntity(generateMainAccountCreationRequest(customerId = request.customerId))
         whenever(customerRepository.existsById(request.customerId)).thenReturn(true)
-        whenever(mainAccountRepository.existsById(request.mainAccountId)).thenReturn(true)
-        whenever(mainAccountRepository.existsByIdAndCustomerId(request.mainAccountId, request.customerId)).thenReturn(true)
+        whenever(mainAccountRepository.findById(request.mainAccountId)).thenReturn(Optional.of(ownedAccount))
         whenever(goalAccountRepository.countByMainAccountId(request.mainAccountId)).thenReturn(1)
 
         // When
