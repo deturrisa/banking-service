@@ -1,9 +1,11 @@
 package com.alexdeturris.demo.banking_service.service
 
+import com.alexdeturris.demo.banking_service.config.GoalAccountProperties
 import com.alexdeturris.demo.banking_service.exception.ErrorCode
 import com.alexdeturris.demo.banking_service.exception.RecordDoesNotExistException
 import com.alexdeturris.demo.banking_service.exception.ValidationException
 import com.alexdeturris.demo.banking_service.repository.CustomerRepository
+import com.alexdeturris.demo.banking_service.repository.GoalAccountRepository
 import com.alexdeturris.demo.banking_service.repository.MainAccountRepository
 import com.alexdeturris.demo.banking_service.util.TestFixtures.generateCustomerId
 import com.alexdeturris.demo.banking_service.util.TestFixtures.generateGoalAccountCreationRequest
@@ -24,7 +26,11 @@ class ValidationServiceTest {
 
     private val mainAccountRepository: MainAccountRepository = mock()
 
-    private val service = ValidationService(customerRepository, mainAccountRepository)
+    private val goalAccountRepository: GoalAccountRepository = mock()
+
+    private val goalAccountProperties = GoalAccountProperties(limitPerMainAccount = 1)
+
+    private val service = ValidationService(customerRepository, mainAccountRepository, goalAccountRepository, goalAccountProperties)
 
     @Test
     fun `Given a customer that does not exist When main account creation request is sent Then exception thrown`() {
@@ -87,5 +93,22 @@ class ValidationServiceTest {
         // Then
         assertThat(thrown.errorCode).isEqualTo(ErrorCode.MAIN_ACCOUNT_INVALID_OWNERSHIP.code)
         assertThat(thrown.message).contains(request.mainAccountId.toString(), request.customerId)
+    }
+
+    @Test
+    fun `Given the goal account limit for the main account is reached When goal account creation request is sent Then creation is rejected`() {
+        // Given
+        val request = generateGoalAccountCreationRequest()
+        whenever(customerRepository.existsById(request.customerId)).thenReturn(true)
+        whenever(mainAccountRepository.existsById(request.mainAccountId)).thenReturn(true)
+        whenever(mainAccountRepository.existsByIdAndCustomerId(request.mainAccountId, request.customerId)).thenReturn(true)
+        whenever(goalAccountRepository.countByMainAccountId(request.mainAccountId)).thenReturn(1)
+
+        // When
+        val thrown = assertThrows<ValidationException> { service.validate(request) }
+
+        // Then
+        assertThat(thrown.errorCode).isEqualTo(ErrorCode.GOAL_ACCOUNT_LIMIT_REACHED.code)
+        assertThat(thrown.message).contains(request.mainAccountId.toString())
     }
 }

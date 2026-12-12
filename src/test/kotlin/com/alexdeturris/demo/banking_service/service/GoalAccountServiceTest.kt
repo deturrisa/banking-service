@@ -1,5 +1,6 @@
 package com.alexdeturris.demo.banking_service.service
 
+import com.alexdeturris.demo.banking_service.config.GoalAccountProperties
 import com.alexdeturris.demo.banking_service.entity.AccountStatus
 import com.alexdeturris.demo.banking_service.entity.GoalAccountEntity
 import com.alexdeturris.demo.banking_service.repository.CustomerRepository
@@ -32,7 +33,9 @@ class GoalAccountServiceTest {
 
     private val idempotentExecutor = IdempotentExecutor(transactionSnapshotRepository)
 
-    private val validationService = ValidationService(customerRepository, mainAccountRepository)
+    private val goalAccountProperties = GoalAccountProperties(limitPerMainAccount = 3)
+
+    private val validationService = ValidationService(customerRepository, mainAccountRepository, repository, goalAccountProperties)
 
     private val service: GoalAccountService by lazy {
         GoalAccountService(
@@ -73,10 +76,6 @@ class GoalAccountServiceTest {
         assertThat(result.createdAt).isEqualTo(timestamp)
         assertThat(result.updatedAt).isEqualTo(timestamp)
         verify(repository).save(any())
-    }
-
-    @Test
-    fun `Given the goal account limit for the main account is reached When goal account creation request is sent Then creation is rejected`() {
     }
 
     @Test

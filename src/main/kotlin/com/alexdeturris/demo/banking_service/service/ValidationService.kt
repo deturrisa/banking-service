@@ -1,11 +1,13 @@
 package com.alexdeturris.demo.banking_service.service
 
+import com.alexdeturris.demo.banking_service.config.GoalAccountProperties
 import com.alexdeturris.demo.banking_service.exception.ErrorCode
 import com.alexdeturris.demo.banking_service.exception.RecordDoesNotExistException
 import com.alexdeturris.demo.banking_service.exception.ValidationException
 import com.alexdeturris.demo.banking_service.model.GoalAccountCreationRequest
 import com.alexdeturris.demo.banking_service.model.MainAccountCreationRequest
 import com.alexdeturris.demo.banking_service.repository.CustomerRepository
+import com.alexdeturris.demo.banking_service.repository.GoalAccountRepository
 import com.alexdeturris.demo.banking_service.repository.MainAccountRepository
 import org.springframework.stereotype.Service
 import java.util.UUID
@@ -14,6 +16,8 @@ import java.util.UUID
 class ValidationService(
     private val customerRepository: CustomerRepository,
     private val mainAccountRepository: MainAccountRepository,
+    private val goalAccountRepository: GoalAccountRepository,
+    private val goalAccountProperties: GoalAccountProperties,
 ) {
     fun validate(request: MainAccountCreationRequest): Unit =
         with(request) {
@@ -26,7 +30,19 @@ class ValidationService(
             validateCustomerExists(customerId)
             validateMainAccountExists(mainAccountId)
             validateMainAccountOwnership(mainAccountId, customerId)
+            validateMainAccountGoalAccountLimitNotReached(mainAccountId)
         }
+
+    private fun validateMainAccountGoalAccountLimitNotReached(mainAccountId: UUID) {
+        val currentCount = goalAccountRepository.countByMainAccountId(mainAccountId)
+        if (currentCount >= goalAccountProperties.limitPerMainAccount) {
+            throw ValidationException(
+                errorCode = ErrorCode.GOAL_ACCOUNT_LIMIT_REACHED.code,
+                message =
+                    "Main account '$mainAccountId' has reached its goal account limit of ${goalAccountProperties.limitPerMainAccount}",
+            )
+        }
+    }
 
     private fun validateMainAccountExists(mainAccountId: UUID) {
         if (!mainAccountRepository.existsById(mainAccountId)) {

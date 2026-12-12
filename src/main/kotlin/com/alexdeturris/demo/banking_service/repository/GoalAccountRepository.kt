@@ -6,4 +6,6 @@ import org.springframework.stereotype.Repository
 import java.util.UUID
 
 @Repository
-interface GoalAccountRepository : JpaRepository<GoalAccountEntity, UUID>
+interface GoalAccountRepository : JpaRepository<GoalAccountEntity, UUID> {
+    fun countByMainAccountId(mainAccountId: UUID): Long
+}

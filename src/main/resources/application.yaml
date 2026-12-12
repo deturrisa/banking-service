@@ -9,3 +9,7 @@ spring:
   jpa:
     hibernate:
       ddl-auto: validate
+
+banking:
+  goal-account:
+    limit-per-main-account: ${BANKING_GOAL_ACCOUNT_LIMIT_PER_MAIN_ACCOUNT:3}
