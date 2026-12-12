@@ -67,7 +67,28 @@ class TransactionServiceTest {
     }
 
     @Test
-    fun `Given an account without an amount When main account creation transaction is posted Then no credit snapshot is recorded`() {
+    fun `Given an account without an amount When main account creation transaction is posted Then credit snapshot with zero amount is recorded`() {
+        // Given
+        val requestId = UUID.randomUUID().toString()
+        val account = mainAccount()
+        whenever(transactionSnapshotRepository.save(any()))
+            .thenAnswer { invocation -> invocation.getArgument<TransactionSnapshot>(0) }
+
+        // When
+        service.postMainAccountCreationTransaction(requestId, account, null)
+
+        // Then
+        verify(transactionSnapshotRepository).save(
+            argThat { snapshot: TransactionSnapshot ->
+                snapshot.type == TransactionType.CREDIT &&
+                    snapshot.accountId == account.id &&
+                    snapshot.amount == BigDecimal.ZERO &&
+                    snapshot.operationType == OperationType.CREATE_MAIN_ACCOUNT &&
+                    snapshot.status == TransactionStatus.COMPLETED &&
+                    snapshot.requestId == requestId &&
+                    snapshot.timestamp == timestamp
+            },
+        )
     }
 
     @Test
