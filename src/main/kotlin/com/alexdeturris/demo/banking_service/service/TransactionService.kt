@@ -6,6 +6,7 @@ import com.alexdeturris.demo.banking_service.entity.TransactionStatus
 import com.alexdeturris.demo.banking_service.entity.TransactionType
 import com.alexdeturris.demo.banking_service.model.MainAccount
 import com.alexdeturris.demo.banking_service.repository.TransactionSnapshotRepository
+import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Service
 import java.math.BigDecimal
 import java.time.Clock
@@ -17,11 +18,14 @@ class TransactionService(
     private val transactionSnapshotRepository: TransactionSnapshotRepository,
     private val idempotentExecutor: IdempotentExecutor,
 ) {
+    private val logger = LoggerFactory.getLogger(TransactionService::class.java)
+
     fun postMainAccountCreationTransaction(
         requestId: String,
         account: MainAccount,
         amount: BigDecimal?,
-    ): TransactionSnapshot? =
+    ) {
+        logger.info("Posting transaction for operation ${OperationType.CREATE_MAIN_ACCOUNT} with requestId: $requestId")
         idempotentExecutor.execute(
             requestId = requestId,
             operationType = OperationType.CREATE_MAIN_ACCOUNT,
@@ -43,4 +47,6 @@ class TransactionService(
                 }
             },
         )
+        logger.info("Successfully posted transaction for operation ${OperationType.CREATE_MAIN_ACCOUNT}")
+    }
 }
