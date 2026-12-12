@@ -58,15 +58,3 @@ CREATE TABLE IF NOT EXISTS transaction_snapshot (
     ),
     CONSTRAINT ck_transaction_snapshot_status CHECK (status IN ('COMPLETED', 'FAILED', 'REVERSED'))
 );
-
-CREATE TABLE IF NOT EXISTS account_history (
-    id           UUID                     NOT NULL,
-    account_id   UUID                     NOT NULL,
-    customer_id  VARCHAR(10)                      NOT NULL,
-    account_type VARCHAR(16)              NOT NULL,
-    status       VARCHAR(16)              NOT NULL,
-    timestamp    TIMESTAMP WITH TIME ZONE NOT NULL,
-    CONSTRAINT pk_account_history PRIMARY KEY (id),
-    CONSTRAINT ck_account_history_account_type CHECK (account_type IN ('MAIN', 'GOAL')),
-    CONSTRAINT ck_account_history_status CHECK (status IN ('ACTIVE', 'CLOSED'))
-);
