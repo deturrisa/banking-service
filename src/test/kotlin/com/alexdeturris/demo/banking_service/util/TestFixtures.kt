@@ -1,0 +1,78 @@
+package com.alexdeturris.demo.banking_service.util
+
+import com.alexdeturris.demo.banking_service.entity.AccountStatus
+import com.alexdeturris.demo.banking_service.entity.MainAccountEntity
+import com.alexdeturris.demo.banking_service.entity.OperationType
+import com.alexdeturris.demo.banking_service.entity.TransactionSnapshot
+import com.alexdeturris.demo.banking_service.entity.TransactionStatus
+import com.alexdeturris.demo.banking_service.entity.TransactionType
+import com.alexdeturris.demo.banking_service.model.MainAccount
+import com.alexdeturris.demo.banking_service.model.MainAccountCreationRequest
+import java.math.BigDecimal
+import java.time.Instant
+import java.util.UUID
+
+object TestFixtures {
+    val TIMESTAMP: Instant = Instant.parse("2027-01-01T00:00:00Z")
+
+    fun generateCustomerId(): String = (1..10).map { ('0'..'9').random() }.joinToString("")
+
+    fun generateRequestId(): String = UUID.randomUUID().toString()
+
+    fun generateMainAccountEntity(
+        request: MainAccountCreationRequest = generateMainAccountCreationRequest(),
+        timestamp: Instant = TIMESTAMP,
+    ) = MainAccountEntity.from(request, timestamp)
+
+    fun generateMainAccount(
+        id: UUID = UUID.randomUUID(),
+        customerId: String = generateCustomerId(),
+        accountNumber: String = UUID.randomUUID().toString(),
+        status: AccountStatus = AccountStatus.ACTIVE,
+        denomination: String = "PHP",
+        createdAt: Instant = TIMESTAMP,
+        updatedAt: Instant = TIMESTAMP,
+    ) = MainAccount(
+        id = id,
+        customerId = customerId,
+        accountNumber = accountNumber,
+        status = status,
+        denomination = denomination,
+        createdAt = createdAt,
+        updatedAt = updatedAt,
+    )
+
+    fun generateMainAccountCreationRequest(
+        requestId: String = generateRequestId(),
+        customerId: String = generateCustomerId(),
+        denomination: String = "PHP",
+        clientTimestamp: Instant = Instant.now(),
+        amount: BigDecimal? = BigDecimal("10000"),
+    ) = MainAccountCreationRequest(
+        requestId = requestId,
+        customerId = customerId,
+        denomination = denomination,
+        clientTimestamp = clientTimestamp,
+        amount = amount,
+    )
+
+    fun generateTransactionSnapshot(
+        id: UUID = UUID.randomUUID(),
+        type: TransactionType = TransactionType.CREDIT,
+        accountId: UUID = generateMainAccount().id,
+        amount: BigDecimal = BigDecimal("10000"),
+        operationType: OperationType = OperationType.CREATE_MAIN_ACCOUNT,
+        status: TransactionStatus = TransactionStatus.COMPLETED,
+        requestId: String = generateRequestId(),
+        timestamp: Instant = TIMESTAMP,
+    ) = TransactionSnapshot(
+        id = id,
+        type = type,
+        accountId = accountId,
+        amount = amount,
+        operationType = operationType,
+        status = status,
+        requestId = requestId,
+        timestamp = timestamp,
+    )
+}

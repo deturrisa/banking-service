@@ -1,12 +1,14 @@
 package com.alexdeturris.demo.banking_service.service
 
-import com.alexdeturris.demo.banking_service.entity.AccountStatus
 import com.alexdeturris.demo.banking_service.entity.OperationType
 import com.alexdeturris.demo.banking_service.entity.TransactionSnapshot
 import com.alexdeturris.demo.banking_service.entity.TransactionStatus
 import com.alexdeturris.demo.banking_service.entity.TransactionType
-import com.alexdeturris.demo.banking_service.model.MainAccount
 import com.alexdeturris.demo.banking_service.repository.TransactionSnapshotRepository
+import com.alexdeturris.demo.banking_service.util.TestFixtures.TIMESTAMP
+import com.alexdeturris.demo.banking_service.util.TestFixtures.generateMainAccount
+import com.alexdeturris.demo.banking_service.util.TestFixtures.generateRequestId
+import com.alexdeturris.demo.banking_service.util.TestFixtures.generateTransactionSnapshot
 import com.alexdeturris.demo.banking_service.util.UnitTest
 import com.nhaarman.mockitokotlin2.any
 import com.nhaarman.mockitokotlin2.never
@@ -19,8 +21,6 @@ import org.mockito.Mockito.argThat
 import org.mockito.Mockito.mock
 import java.math.BigDecimal
 import java.time.Clock
-import java.time.Instant
-import java.util.UUID
 
 @UnitTest
 class TransactionServiceTest {
@@ -38,7 +38,7 @@ class TransactionServiceTest {
         )
     }
 
-    private val timestamp = Instant.parse("2027-01-01T00:00:00Z")
+    private val timestamp = TIMESTAMP
 
     @BeforeEach
     fun setup() {
@@ -48,9 +48,9 @@ class TransactionServiceTest {
     @Test
     fun `Given an account with an amount When main account creation transaction Then a credit snapshot is recorded`() {
         // Given
-        val requestId = UUID.randomUUID().toString()
+        val requestId = generateRequestId()
         val amount = BigDecimal("10000")
-        val account = mainAccount()
+        val account = generateMainAccount()
         whenever(transactionSnapshotRepository.save(any()))
             .thenAnswer { invocation -> invocation.getArgument<TransactionSnapshot>(0) }
 
@@ -74,8 +74,8 @@ class TransactionServiceTest {
     @Test
     fun `Given an account without an amount When main account creation transaction is posted Then credit snapshot with zero amount is recorded`() {
         // Given
-        val requestId = UUID.randomUUID().toString()
-        val account = mainAccount()
+        val requestId = generateRequestId()
+        val account = generateMainAccount()
         whenever(transactionSnapshotRepository.save(any()))
             .thenAnswer { invocation -> invocation.getArgument<TransactionSnapshot>(0) }
 
@@ -99,10 +99,10 @@ class TransactionServiceTest {
     @Test
     fun `Given a requestId already used for account creation When transaction is posted again Then the existing snapshot is returned without recording a new one`() {
         // Given
-        val requestId = UUID.randomUUID().toString()
-        val account = mainAccount()
+        val requestId = generateRequestId()
+        val account = generateMainAccount()
         val amount = BigDecimal("10000")
-        val existingSnapshot = existingSnapshot(requestId, account)
+        val existingSnapshot = generateTransactionSnapshot(requestId = requestId, accountId = account.id)
         whenever(transactionSnapshotRepository.findByRequestId(requestId)).thenReturn(existingSnapshot)
 
         // When
@@ -116,29 +116,4 @@ class TransactionServiceTest {
     @Test
     fun `Given the snapshot write fails When transaction is posted Then the failure propagates to the caller`() {
     }
-
-    private fun existingSnapshot(
-        requestId: String,
-        account: MainAccount,
-    ) = TransactionSnapshot(
-        id = UUID.randomUUID(),
-        type = TransactionType.CREDIT,
-        accountId = account.id,
-        amount = BigDecimal("10000"),
-        operationType = OperationType.CREATE_MAIN_ACCOUNT,
-        status = TransactionStatus.COMPLETED,
-        requestId = requestId,
-        timestamp = timestamp,
-    )
-
-    private fun mainAccount() =
-        MainAccount(
-            id = UUID.randomUUID(),
-            customerId = "1234567890",
-            accountNumber = UUID.randomUUID().toString(),
-            status = AccountStatus.ACTIVE,
-            denomination = "PHP",
-            createdAt = timestamp,
-            updatedAt = timestamp,
-        )
 }

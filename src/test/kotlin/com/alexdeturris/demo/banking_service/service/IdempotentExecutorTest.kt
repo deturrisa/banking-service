@@ -1,12 +1,10 @@
 package com.alexdeturris.demo.banking_service.service
 
 import com.alexdeturris.demo.banking_service.entity.OperationType
-import com.alexdeturris.demo.banking_service.entity.TransactionSnapshot
-import com.alexdeturris.demo.banking_service.entity.TransactionStatus
-import com.alexdeturris.demo.banking_service.entity.TransactionType
 import com.alexdeturris.demo.banking_service.exception.ErrorCode
 import com.alexdeturris.demo.banking_service.exception.IdempotencyConflictException
 import com.alexdeturris.demo.banking_service.repository.TransactionSnapshotRepository
+import com.alexdeturris.demo.banking_service.util.TestFixtures.generateTransactionSnapshot
 import com.alexdeturris.demo.banking_service.util.UnitTest
 import com.nhaarman.mockitokotlin2.any
 import com.nhaarman.mockitokotlin2.never
@@ -16,8 +14,6 @@ import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.mockito.Mockito.mock
-import java.math.BigDecimal
-import java.time.Instant
 import java.util.UUID
 
 @UnitTest
@@ -71,7 +67,7 @@ class IdempotentExecutorTest {
         // Given
         whenever(
             transactionSnapshotRepository.findByRequestId(requestId),
-        ).thenReturn(generateRandomSnapshot(OperationType.DEPOSIT))
+        ).thenReturn(generateTransactionSnapshot(requestId = requestId, operationType = OperationType.DEPOSIT))
 
         // When
         val thrown =
@@ -95,7 +91,7 @@ class IdempotentExecutorTest {
         // Given
         whenever(
             transactionSnapshotRepository.findByRequestId(requestId),
-        ).thenReturn(generateRandomSnapshot(OperationType.CREATE_MAIN_ACCOUNT))
+        ).thenReturn(generateTransactionSnapshot(requestId = requestId, operationType = OperationType.CREATE_MAIN_ACCOUNT))
 
         // When
         val result =
@@ -109,16 +105,4 @@ class IdempotentExecutorTest {
         // Then
         assertThat(result).isEqualTo("retry-result")
     }
-
-    private fun generateRandomSnapshot(operationType: OperationType) =
-        TransactionSnapshot(
-            id = UUID.randomUUID(),
-            type = TransactionType.CREDIT,
-            accountId = UUID.randomUUID(),
-            amount = BigDecimal("10000"),
-            operationType = operationType,
-            status = TransactionStatus.COMPLETED,
-            requestId = requestId,
-            timestamp = Instant.parse("2027-01-01T00:00:00Z"),
-        )
 }

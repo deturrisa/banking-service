@@ -3,15 +3,17 @@ package com.alexdeturris.demo.banking_service.service
 import com.alexdeturris.demo.banking_service.entity.AccountStatus
 import com.alexdeturris.demo.banking_service.entity.MainAccountEntity
 import com.alexdeturris.demo.banking_service.entity.OperationType
-import com.alexdeturris.demo.banking_service.entity.TransactionSnapshot
-import com.alexdeturris.demo.banking_service.entity.TransactionStatus
-import com.alexdeturris.demo.banking_service.entity.TransactionType
 import com.alexdeturris.demo.banking_service.exception.ErrorCode
 import com.alexdeturris.demo.banking_service.exception.IdempotencyConflictException
 import com.alexdeturris.demo.banking_service.model.MainAccount
-import com.alexdeturris.demo.banking_service.model.MainAccountCreationRequest
 import com.alexdeturris.demo.banking_service.repository.MainAccountRepository
 import com.alexdeturris.demo.banking_service.repository.TransactionSnapshotRepository
+import com.alexdeturris.demo.banking_service.util.TestFixtures.TIMESTAMP
+import com.alexdeturris.demo.banking_service.util.TestFixtures.generateCustomerId
+import com.alexdeturris.demo.banking_service.util.TestFixtures.generateMainAccountCreationRequest
+import com.alexdeturris.demo.banking_service.util.TestFixtures.generateMainAccountEntity
+import com.alexdeturris.demo.banking_service.util.TestFixtures.generateRequestId
+import com.alexdeturris.demo.banking_service.util.TestFixtures.generateTransactionSnapshot
 import com.alexdeturris.demo.banking_service.util.UnitTest
 import com.nhaarman.mockitokotlin2.any
 import com.nhaarman.mockitokotlin2.anyOrNull
@@ -27,8 +29,6 @@ import org.junit.jupiter.api.assertThrows
 import org.mockito.Mockito.mock
 import java.math.BigDecimal
 import java.time.Clock
-import java.time.Instant
-import java.util.UUID
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
@@ -56,7 +56,7 @@ class MainAccountServiceTest {
         )
     }
 
-    private val timestamp = Instant.parse("2027-01-01T00:00:00Z")
+    private val timestamp = TIMESTAMP
 
     @BeforeEach
     fun setup() {
@@ -66,16 +66,9 @@ class MainAccountServiceTest {
     @Test
     fun `Given a valid account creation request with no amount When request is sent Then account is created`() {
         // Given
-        val customerId = getRandomCustomerId()
-        val requestId = UUID.randomUUID().toString()
-        val request =
-            MainAccountCreationRequest(
-                requestId = requestId,
-                customerId = customerId,
-                denomination = "PHP",
-                clientTimestamp = Instant.now(),
-                amount = null,
-            )
+        val customerId = generateCustomerId()
+        val requestId = generateRequestId()
+        val request = generateMainAccountCreationRequest(requestId = requestId, customerId = customerId, amount = null)
 
         whenever(repository.save(any()))
             .thenAnswer { invocation -> invocation.getArgument<MainAccountEntity>(0) }
@@ -97,16 +90,9 @@ class MainAccountServiceTest {
     @Test
     fun `Given a valid account creation request with an amount When request is sent Then account is created`() {
         // Given
-        val customerId = getRandomCustomerId()
-        val requestId = UUID.randomUUID().toString()
-        val request =
-            MainAccountCreationRequest(
-                requestId = requestId,
-                customerId = customerId,
-                denomination = "PHP",
-                clientTimestamp = Instant.now(),
-                amount = BigDecimal("10000"),
-            )
+        val customerId = generateCustomerId()
+        val requestId = generateRequestId()
+        val request = generateMainAccountCreationRequest(requestId = requestId, customerId = customerId)
 
         whenever(repository.save(any()))
             .thenAnswer { invocation -> invocation.getArgument<MainAccountEntity>(0) }
@@ -128,17 +114,10 @@ class MainAccountServiceTest {
     @Test
     fun `Given the ledger write fails When account creation runs Then the account creation rolls back entirely`() {
         // Given
-        val customerId = getRandomCustomerId()
-        val requestId = UUID.randomUUID().toString()
+        val customerId = generateCustomerId()
+        val requestId = generateRequestId()
         val amount = BigDecimal("10000")
-        val request =
-            MainAccountCreationRequest(
-                requestId = requestId,
-                customerId = customerId,
-                denomination = "PHP",
-                clientTimestamp = Instant.now(),
-                amount = amount,
-            )
+        val request = generateMainAccountCreationRequest(requestId = requestId, customerId = customerId, amount = amount)
 
         val ledgerFailure = RuntimeException("Ledger write failed")
 
@@ -160,16 +139,9 @@ class MainAccountServiceTest {
     @Test
     fun `Given a repeated requestId for account creation When request is sent Then the original result is returned`() {
         // Given
-        val requestId = UUID.randomUUID().toString()
-        val request =
-            MainAccountCreationRequest(
-                requestId = requestId,
-                customerId = getRandomCustomerId(),
-                denomination = "PHP",
-                clientTimestamp = Instant.now(),
-                amount = BigDecimal("10000"),
-            )
-        val existingEntity = MainAccountEntity.from(request, timestamp)
+        val requestId = generateRequestId()
+        val request = generateMainAccountCreationRequest(requestId = requestId)
+        val existingEntity = generateMainAccountEntity(request)
         whenever(repository.findByRequestId(requestId)).thenReturn(existingEntity)
 
         // When
@@ -184,25 +156,13 @@ class MainAccountServiceTest {
     @Test
     fun `Given a requestId used for a different operation When request is sent throw validation error`() {
         // Given
-        val requestId = UUID.randomUUID().toString()
-        val request =
-            MainAccountCreationRequest(
-                requestId = requestId,
-                customerId = getRandomCustomerId(),
-                denomination = "PHP",
-                clientTimestamp = Instant.now(),
-                amount = BigDecimal("10000"),
-            )
+        val requestId = generateRequestId()
+        val request = generateMainAccountCreationRequest(requestId = requestId)
         val existingSnapshot =
-            TransactionSnapshot(
-                id = UUID.randomUUID(),
-                type = TransactionType.DEBIT,
-                accountId = UUID.randomUUID(),
-                amount = BigDecimal("500"),
-                operationType = OperationType.DEPOSIT,
-                status = TransactionStatus.COMPLETED,
+            generateTransactionSnapshot(
                 requestId = requestId,
-                timestamp = timestamp,
+                operationType = OperationType.DEPOSIT,
+                amount = BigDecimal("500"),
             )
         whenever(transactionSnapshotRepository.findByRequestId(requestId)).thenReturn(existingSnapshot)
 
@@ -215,6 +175,4 @@ class MainAccountServiceTest {
         verify(repository, never()).save(any())
         verify(transactionService, never()).postMainAccountCreationTransaction(any(), any(), anyOrNull())
     }
-
-    private fun getRandomCustomerId() = (1..10).map { ('0'..'9').random() }.joinToString("")
 }
