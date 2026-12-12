@@ -1,0 +1,93 @@
+package com.alexdeturris.demo.banking_service.repository
+
+import com.alexdeturris.demo.banking_service.entity.OperationType
+import com.alexdeturris.demo.banking_service.entity.TransactionStatus
+import com.alexdeturris.demo.banking_service.entity.TransactionType
+import com.alexdeturris.demo.banking_service.util.TestFixtures.generateRequestId
+import com.alexdeturris.demo.banking_service.util.TestFixtures.generateTransactionSnapshot
+import org.assertj.core.api.Assertions.assertThat
+import org.junit.jupiter.api.Test
+import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest
+import java.math.BigDecimal
+import java.util.UUID
+
+@DataJpaTest
+class TransactionSnapshotRepositoryTest {
+    @Autowired
+    private lateinit var transactionSnapshotRepository: TransactionSnapshotRepository
+
+    @Test
+    fun `Given a persisted snapshot When finding by request id Then the snapshot is returned`() {
+        // Given
+        val requestId = generateRequestId()
+        transactionSnapshotRepository.save(
+            generateTransactionSnapshot(requestId = requestId, type = TransactionType.CREDIT),
+        )
+
+        // When
+        val result = transactionSnapshotRepository.findByRequestId(requestId)
+
+        // Then
+        assertThat(result).isNotNull
+        assertThat(result!!.requestId).isEqualTo(requestId)
+        assertThat(result.type).isEqualTo(TransactionType.CREDIT)
+    }
+
+    @Test
+    fun `Given a persisted snapshot When finding by request id and operation type Then the matching snapshot is returned`() {
+        // Given
+        val requestId = generateRequestId()
+        transactionSnapshotRepository.save(
+            generateTransactionSnapshot(
+                requestId = requestId,
+                operationType = OperationType.WITHDRAW,
+                type = TransactionType.DEBIT,
+                amount = BigDecimal("2500"),
+            ),
+        )
+
+        // When
+        val result =
+            transactionSnapshotRepository.findByRequestIdAndOperationType(
+                requestId = requestId,
+                operationType = OperationType.WITHDRAW,
+            )
+
+        // Then
+        assertThat(result).isNotNull
+        assertThat(result!!.requestId).isEqualTo(requestId)
+        assertThat(result.operationType).isEqualTo(OperationType.WITHDRAW)
+    }
+
+    @Test
+    fun `Given multiple snapshots for an account When finding all by account id Then all snapshots are returned`() {
+        // Given
+        val accountId = UUID.randomUUID()
+        val deposit =
+            transactionSnapshotRepository.save(
+                generateTransactionSnapshot(
+                    accountId = accountId,
+                    type = TransactionType.CREDIT,
+                    operationType = OperationType.DEPOSIT,
+                    status = TransactionStatus.COMPLETED,
+                ),
+            )
+        val withdraw =
+            transactionSnapshotRepository.save(
+                generateTransactionSnapshot(
+                    accountId = accountId,
+                    type = TransactionType.DEBIT,
+                    operationType = OperationType.WITHDRAW,
+                    status = TransactionStatus.COMPLETED,
+                ),
+            )
+
+        // When
+        val result = transactionSnapshotRepository.findAllByAccountId(accountId)
+
+        // Then
+        assertThat(result).hasSize(2)
+        assertThat(result.map { it.id }).containsExactlyInAnyOrder(deposit.id, withdraw.id)
+    }
+}
