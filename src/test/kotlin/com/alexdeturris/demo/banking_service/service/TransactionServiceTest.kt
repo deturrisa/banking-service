@@ -96,7 +96,8 @@ class TransactionServiceTest {
     fun `Given a goal account creation request with an initial balance When goal account creation transactions are posted Then credit and debit snapshots are recorded as a pair`() {
         // Given
         val request = generateGoalAccountCreationRequest(initialBalance = BigDecimal("10000.00"))
-        val account = GoalAccount.from(generateGoalAccountEntity(request))
+        val goalAccountEntity = generateGoalAccountEntity(request)
+        val account = GoalAccount.from(goalAccountEntity)
 
         // When
         service.postGoalAccountCreationTransactions(request.requestId, account, request.initialBalance)
@@ -162,7 +163,8 @@ class TransactionServiceTest {
     fun `Given a goal account creation request without an initial balance When goal account creation transactions are posted Then only a zero-amount credit snapshot is recorded`() {
         // Given
         val request = generateGoalAccountCreationRequest(initialBalance = null)
-        val account = GoalAccount.from(generateGoalAccountEntity(request))
+        val goalAccountEntity = generateGoalAccountEntity(request)
+        val account = GoalAccount.from(goalAccountEntity)
 
         // When
         service.postGoalAccountCreationTransactions(request.requestId, account, request.initialBalance)

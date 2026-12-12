@@ -67,9 +67,9 @@ class GoalAccountCreationIntegrationTest {
         fun `Given a seeded customer and a main account When a goal account with zero balance is created Then the goal account and zero credit snapshot are committed`() {
             // Given
             val customerId = generateCustomerId()
-            val timestamp = TestFixtures.TIMESTAMP
-            `Arrange customer in db`(customerId, timestamp)
-            val mainAccount = mainAccountService.create(generateMainAccountCreationRequest(customerId = customerId, amount = null))
+            `Arrange customer in db`(customerId, TestFixtures.TIMESTAMP)
+            val mainAccountRequest = generateMainAccountCreationRequest(customerId = customerId, amount = null)
+            val mainAccount = mainAccountService.create(mainAccountRequest)
             val request = generateGoalAccountCreationRequest(customerId = customerId, mainAccountId = mainAccount.id, initialBalance = null)
 
             // When
@@ -98,10 +98,10 @@ class GoalAccountCreationIntegrationTest {
         fun `Given a seeded customer and a main account When a goal account with an initial balance is created Then the goal account is credited and the main account is debited`() {
             // Given
             val customerId = generateCustomerId()
-            val timestamp = TestFixtures.TIMESTAMP
             val initialBalance = BigDecimal("4000")
-            `Arrange customer in db`(customerId, timestamp)
-            val mainAccount = mainAccountService.create(generateMainAccountCreationRequest(customerId = customerId))
+            `Arrange customer in db`(customerId, TestFixtures.TIMESTAMP)
+            val mainAccountRequest = generateMainAccountCreationRequest(customerId = customerId)
+            val mainAccount = mainAccountService.create(mainAccountRequest)
             val request = generateGoalAccountCreationRequest(customerId = customerId, mainAccountId = mainAccount.id, initialBalance = initialBalance)
 
             // When
@@ -135,10 +135,10 @@ class GoalAccountCreationIntegrationTest {
         fun `Given a seeded customer and a main account When two goal accounts are created one with zero balance and one with an initial balance Then both are committed with the correct snapshots`() {
             // Given
             val customerId = generateCustomerId()
-            val timestamp = TestFixtures.TIMESTAMP
             val initialBalance = BigDecimal("3000")
-            `Arrange customer in db`(customerId, timestamp)
-            val mainAccount = mainAccountService.create(generateMainAccountCreationRequest(customerId = customerId))
+            `Arrange customer in db`(customerId, TestFixtures.TIMESTAMP)
+            val mainAccountRequest = generateMainAccountCreationRequest(customerId = customerId)
+            val mainAccount = mainAccountService.create(mainAccountRequest)
             val zeroBalanceRequest = generateGoalAccountCreationRequest(customerId = customerId, mainAccountId = mainAccount.id, initialBalance = null)
             val fundedRequest = generateGoalAccountCreationRequest(customerId = customerId, mainAccountId = mainAccount.id, initialBalance = initialBalance)
 
@@ -185,10 +185,10 @@ class GoalAccountCreationIntegrationTest {
         fun `Given two concurrent requests with the same requestId When goal account creation runs Then the database rejects the duplicate and the retry returns the original account`() {
             // Given
             val customerId = generateCustomerId()
-            val timestamp = TestFixtures.TIMESTAMP
             val initialBalance = BigDecimal("4000")
-            `Arrange customer in db`(customerId, timestamp)
-            val mainAccount = mainAccountService.create(generateMainAccountCreationRequest(customerId = customerId))
+            `Arrange customer in db`(customerId, TestFixtures.TIMESTAMP)
+            val mainAccountRequest = generateMainAccountCreationRequest(customerId = customerId)
+            val mainAccount = mainAccountService.create(mainAccountRequest)
             val request = generateGoalAccountCreationRequest(customerId = customerId, mainAccountId = mainAccount.id, initialBalance = initialBalance)
             val startLatch = CountDownLatch(1)
             val executor = Executors.newFixedThreadPool(2)
@@ -227,10 +227,10 @@ class GoalAccountCreationIntegrationTest {
         fun `Given a requestId already used for goal account creation When the request is retried Then the original goal account is returned without creating a duplicate`() {
             // Given
             val customerId = generateCustomerId()
-            val timestamp = TestFixtures.TIMESTAMP
             val initialBalance = BigDecimal("4000")
-            `Arrange customer in db`(customerId, timestamp)
-            val mainAccount = mainAccountService.create(generateMainAccountCreationRequest(customerId = customerId))
+            `Arrange customer in db`(customerId, TestFixtures.TIMESTAMP)
+            val mainAccountRequest = generateMainAccountCreationRequest(customerId = customerId)
+            val mainAccount = mainAccountService.create(mainAccountRequest)
             val request = generateGoalAccountCreationRequest(customerId = customerId, mainAccountId = mainAccount.id, initialBalance = initialBalance)
             val original = goalAccountService.create(request)
 
@@ -249,9 +249,9 @@ class GoalAccountCreationIntegrationTest {
         fun `Given a requestId already used for a different operation When goal account creation is requested Then an idempotency conflict is thrown and nothing is persisted`() {
             // Given
             val customerId = generateCustomerId()
-            val timestamp = TestFixtures.TIMESTAMP
-            `Arrange customer in db`(customerId, timestamp)
-            val mainAccount = mainAccountService.create(generateMainAccountCreationRequest(customerId = customerId))
+            `Arrange customer in db`(customerId, TestFixtures.TIMESTAMP)
+            val mainAccountRequest = generateMainAccountCreationRequest(customerId = customerId)
+            val mainAccount = mainAccountService.create(mainAccountRequest)
             val request = generateGoalAccountCreationRequest(customerId = customerId, mainAccountId = mainAccount.id, initialBalance = BigDecimal("4000"))
             transactionSnapshotRepository.save(
                 TransactionSnapshot(
@@ -262,7 +262,7 @@ class GoalAccountCreationIntegrationTest {
                     operationType = OperationType.DEPOSIT,
                     status = TransactionStatus.COMPLETED,
                     requestId = request.requestId,
-                    timestamp = timestamp,
+                    timestamp = TestFixtures.TIMESTAMP,
                 ),
             )
 
@@ -279,8 +279,7 @@ class GoalAccountCreationIntegrationTest {
         fun `Given the parent main account does not exist When goal account creation is requested Then a record not found error is thrown and nothing is persisted`() {
             // Given
             val customerId = generateCustomerId()
-            val timestamp = TestFixtures.TIMESTAMP
-            `Arrange customer in db`(customerId, timestamp)
+            `Arrange customer in db`(customerId, TestFixtures.TIMESTAMP)
             val request = generateGoalAccountCreationRequest(customerId = customerId, mainAccountId = UUID.randomUUID())
 
             // When
@@ -295,9 +294,9 @@ class GoalAccountCreationIntegrationTest {
         fun `Given the initial balance exceeds the main account balance When goal account creation is requested Then an insufficient funds error is thrown and nothing is persisted`() {
             // Given
             val customerId = generateCustomerId()
-            val timestamp = TestFixtures.TIMESTAMP
-            `Arrange customer in db`(customerId, timestamp)
-            val mainAccount = mainAccountService.create(generateMainAccountCreationRequest(customerId = customerId, amount = BigDecimal("1000")))
+            `Arrange customer in db`(customerId, TestFixtures.TIMESTAMP)
+            val mainAccountRequest = generateMainAccountCreationRequest(customerId = customerId, amount = BigDecimal("1000"))
+            val mainAccount = mainAccountService.create(mainAccountRequest)
             val request = generateGoalAccountCreationRequest(customerId = customerId, mainAccountId = mainAccount.id, initialBalance = BigDecimal("5000"))
 
             // When

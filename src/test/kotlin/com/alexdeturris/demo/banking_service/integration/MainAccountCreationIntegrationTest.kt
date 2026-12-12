@@ -37,11 +37,10 @@ class MainAccountCreationIntegrationTest {
     fun `Given a seeded customer When main account creation runs Then the account and credit snapshot are committed to the database`() {
         // Given
         val customerId = generateCustomerId()
-        val timestamp = TestFixtures.TIMESTAMP
 
         val request = generateMainAccountCreationRequest(customerId = customerId)
 
-        `Arrange customer in db`(customerId, timestamp)
+        `Arrange customer in db`(customerId, TestFixtures.TIMESTAMP)
 
         // When
         val result = mainAccountService.create(request)

@@ -65,9 +65,10 @@ class IdempotentExecutorTest {
     @Test
     fun `Given a snapshot for a different operationType When executed Then exception thrown`() {
         // Given
+        val snapshot = generateTransactionSnapshot(requestId = requestId, operationType = OperationType.DEPOSIT)
         whenever(
             transactionSnapshotRepository.findByRequestId(requestId),
-        ).thenReturn(generateTransactionSnapshot(requestId = requestId, operationType = OperationType.DEPOSIT))
+        ).thenReturn(snapshot)
 
         // When
         val thrown =
@@ -89,9 +90,10 @@ class IdempotentExecutorTest {
     @Test
     fun `Given a snapshot for the same operationType but no completed result When executed Then the action runs`() {
         // Given
+        val snapshot = generateTransactionSnapshot(requestId = requestId, operationType = OperationType.CREATE_MAIN_ACCOUNT)
         whenever(
             transactionSnapshotRepository.findByRequestId(requestId),
-        ).thenReturn(generateTransactionSnapshot(requestId = requestId, operationType = OperationType.CREATE_MAIN_ACCOUNT))
+        ).thenReturn(snapshot)
 
         // When
         val result =

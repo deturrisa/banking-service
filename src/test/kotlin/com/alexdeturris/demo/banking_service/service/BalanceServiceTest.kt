@@ -58,8 +58,9 @@ class BalanceServiceTest {
         // Given
         val accountId = UUID.randomUUID()
         val otherAccountId = UUID.randomUUID()
+        val snapshot = generateTransactionSnapshot(accountId = accountId, type = TransactionType.CREDIT, amount = BigDecimal("500"))
         whenever(transactionSnapshotRepository.findAllByAccountId(accountId))
-            .thenReturn(listOf(generateTransactionSnapshot(accountId = accountId, type = TransactionType.CREDIT, amount = BigDecimal("500"))))
+            .thenReturn(listOf(snapshot))
 
         // When
         val balance = service.getMainAccountBalance(accountId)

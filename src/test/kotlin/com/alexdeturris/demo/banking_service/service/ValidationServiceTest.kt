@@ -97,7 +97,8 @@ class ValidationServiceTest {
     fun `Given an existing customer owning the parent main account below the goal account limit When goal account creation request is sent Then no exception is thrown`() {
         // Given
         val request = generateGoalAccountCreationRequest()
-        val ownedAccount = generateMainAccountEntity(generateMainAccountCreationRequest(customerId = request.customerId))
+        val ownedAccountRequest = generateMainAccountCreationRequest(customerId = request.customerId)
+        val ownedAccount = generateMainAccountEntity(ownedAccountRequest)
         whenever(customerRepository.existsById(request.customerId)).thenReturn(true)
         whenever(mainAccountRepository.findById(request.mainAccountId)).thenReturn(Optional.of(ownedAccount))
         whenever(goalAccountRepository.countByMainAccountIdAndStatus(request.mainAccountId, AccountStatus.ACTIVE)).thenReturn(0)
@@ -141,7 +142,8 @@ class ValidationServiceTest {
     fun `Given the goal account limit for the main account is reached When goal account creation request is sent Then creation is rejected`() {
         // Given
         val request = generateGoalAccountCreationRequest()
-        val ownedAccount = generateMainAccountEntity(generateMainAccountCreationRequest(customerId = request.customerId))
+        val ownedAccountRequest = generateMainAccountCreationRequest(customerId = request.customerId)
+        val ownedAccount = generateMainAccountEntity(ownedAccountRequest)
         whenever(customerRepository.existsById(request.customerId)).thenReturn(true)
         whenever(mainAccountRepository.findById(request.mainAccountId)).thenReturn(Optional.of(ownedAccount))
         whenever(goalAccountRepository.countByMainAccountIdAndStatus(request.mainAccountId, AccountStatus.ACTIVE)).thenReturn(1)
@@ -158,7 +160,8 @@ class ValidationServiceTest {
     fun `Given insufficient funds in the parent main account When goal account creation request is sent Then creation is rejected`() {
         // Given
         val request = generateGoalAccountCreationRequest(initialBalance = BigDecimal("10000"))
-        val ownedAccount = generateMainAccountEntity(generateMainAccountCreationRequest(customerId = request.customerId))
+        val ownedAccountRequest = generateMainAccountCreationRequest(customerId = request.customerId)
+        val ownedAccount = generateMainAccountEntity(ownedAccountRequest)
         whenever(customerRepository.existsById(request.customerId)).thenReturn(true)
         whenever(mainAccountRepository.findById(request.mainAccountId)).thenReturn(Optional.of(ownedAccount))
         whenever(goalAccountRepository.countByMainAccountIdAndStatus(request.mainAccountId, AccountStatus.ACTIVE)).thenReturn(0)
@@ -176,7 +179,8 @@ class ValidationServiceTest {
     fun `Given a negative initial balance When goal account creation request is sent Then creation is rejected`() {
         // Given
         val request = generateGoalAccountCreationRequest(initialBalance = BigDecimal("-100"))
-        val ownedAccount = generateMainAccountEntity(generateMainAccountCreationRequest(customerId = request.customerId))
+        val ownedAccountRequest = generateMainAccountCreationRequest(customerId = request.customerId)
+        val ownedAccount = generateMainAccountEntity(ownedAccountRequest)
         whenever(customerRepository.existsById(request.customerId)).thenReturn(true)
         whenever(mainAccountRepository.findById(request.mainAccountId)).thenReturn(Optional.of(ownedAccount))
         whenever(goalAccountRepository.countByMainAccountIdAndStatus(request.mainAccountId, AccountStatus.ACTIVE)).thenReturn(0)
@@ -194,7 +198,8 @@ class ValidationServiceTest {
     fun `Given sufficient funds in the parent main account When goal account creation request is sent Then no exception is thrown`() {
         // Given
         val request = generateGoalAccountCreationRequest(initialBalance = BigDecimal("500"))
-        val ownedAccount = generateMainAccountEntity(generateMainAccountCreationRequest(customerId = request.customerId))
+        val ownedAccountRequest = generateMainAccountCreationRequest(customerId = request.customerId)
+        val ownedAccount = generateMainAccountEntity(ownedAccountRequest)
         whenever(customerRepository.existsById(request.customerId)).thenReturn(true)
         whenever(mainAccountRepository.findById(request.mainAccountId)).thenReturn(Optional.of(ownedAccount))
         whenever(goalAccountRepository.countByMainAccountIdAndStatus(request.mainAccountId, AccountStatus.ACTIVE)).thenReturn(0)
@@ -250,9 +255,10 @@ class ValidationServiceTest {
     fun `Given a closed main account When ownership validation is requested Then exception thrown`() {
         // Given
         val customerId = generateCustomerId()
+        val closedAccountRequest = generateMainAccountCreationRequest(customerId = customerId)
         val closedAccount =
             generateMainAccountEntity(
-                generateMainAccountCreationRequest(customerId = customerId),
+                closedAccountRequest,
                 status = AccountStatus.CLOSED,
             )
         whenever(mainAccountRepository.findById(closedAccount.id)).thenReturn(Optional.of(closedAccount))
