@@ -1,5 +1,5 @@
 CREATE TABLE IF NOT EXISTS customer (
-    id         UUID                     NOT NULL,
+    id         VARCHAR(10)              NOT NULL,
     name       VARCHAR(255)             NOT NULL,
     created_at TIMESTAMP WITH TIME ZONE NOT NULL,
     updated_at TIMESTAMP WITH TIME ZONE NOT NULL,

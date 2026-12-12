@@ -216,5 +216,5 @@ class MainAccountServiceTest {
         verify(transactionService, never()).postMainAccountCreationTransaction(any(), any(), anyOrNull())
     }
 
-    private fun getRandomCustomerId() = UUID.randomUUID().toString().take(10)
+    private fun getRandomCustomerId() = (1..10).map { ('0'..'9').random() }.joinToString("")
 }

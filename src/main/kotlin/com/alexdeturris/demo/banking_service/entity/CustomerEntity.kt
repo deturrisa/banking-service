@@ -5,13 +5,13 @@ import jakarta.persistence.Entity
 import jakarta.persistence.Id
 import jakarta.persistence.Table
 import java.time.Instant
-import java.util.UUID
 
 @Entity
 @Table(name = "customer")
 class CustomerEntity(
     @Id
-    val id: UUID,
+    @Column(name = "id", nullable = false, length = 10)
+    val id: String,
     @Column(name = "name", nullable = false)
     val name: String,
     @Column(name = "created_at", nullable = false, updatable = false)
