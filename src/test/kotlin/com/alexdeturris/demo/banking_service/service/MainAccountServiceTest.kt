@@ -44,13 +44,15 @@ class MainAccountServiceTest {
 
     private val transactionSnapshotRepository: TransactionSnapshotRepository = mock()
 
+    private val idempotentExecutor = IdempotentExecutor(transactionSnapshotRepository)
+
     private val service: MainAccountService by lazy {
         MainAccountService(
             clock = clock,
             repository = repository,
             transactionService = transactionService,
             validationService = validationService,
-            transactionSnapshotRepository = transactionSnapshotRepository,
+            idempotentExecutor = idempotentExecutor,
         )
     }
 
