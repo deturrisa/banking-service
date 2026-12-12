@@ -18,6 +18,7 @@ class GoalAccountService(
     private val transactionSnapshotRepository: TransactionSnapshotRepository,
     private val idempotentExecutor: IdempotentExecutor,
     private val validationService: ValidationService,
+    private val transactionService: TransactionService,
 ) {
     private val logger = LoggerFactory.getLogger(this::class.java)
 
@@ -36,6 +37,7 @@ class GoalAccountService(
                         .run(repository::save)
                         .also { logger.info("Goal account successfully persisted to db") }
                         .run(GoalAccount::from)
+                        .also { transactionService.postGoalAccountCreationTransaction(requestId, it, initialBalance) }
                 },
             )
         }

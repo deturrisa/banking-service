@@ -4,6 +4,7 @@ import com.alexdeturris.demo.banking_service.entity.OperationType
 import com.alexdeturris.demo.banking_service.entity.TransactionSnapshot
 import com.alexdeturris.demo.banking_service.entity.TransactionStatus
 import com.alexdeturris.demo.banking_service.entity.TransactionType
+import com.alexdeturris.demo.banking_service.model.GoalAccount
 import com.alexdeturris.demo.banking_service.model.MainAccount
 import com.alexdeturris.demo.banking_service.repository.TransactionSnapshotRepository
 import org.slf4j.LoggerFactory
@@ -48,5 +49,34 @@ class TransactionService(
             },
         )
         logger.info("Successfully posted transaction for operation ${OperationType.CREATE_MAIN_ACCOUNT}")
+    }
+
+    fun postGoalAccountCreationTransaction(
+        requestId: String,
+        account: GoalAccount,
+        amount: BigDecimal?,
+    ): TransactionSnapshot? {
+        logger.info("Posting transaction for operation ${OperationType.CREATE_GOAL_ACCOUNT} with requestId: $requestId")
+        return idempotentExecutor.execute(
+            requestId = requestId,
+            operationType = OperationType.CREATE_GOAL_ACCOUNT,
+            findCompleted = { transactionSnapshotRepository.findByRequestId(requestId) },
+            action = {
+                with(account) {
+                    transactionSnapshotRepository.save(
+                        TransactionSnapshot(
+                            id = UUID.randomUUID(),
+                            type = TransactionType.CREDIT,
+                            accountId = id,
+                            amount = amount ?: BigDecimal.ZERO,
+                            operationType = OperationType.CREATE_GOAL_ACCOUNT,
+                            status = TransactionStatus.COMPLETED,
+                            requestId = requestId,
+                            timestamp = clock.instant(),
+                        ),
+                    )
+                }
+            },
+        )
     }
 }

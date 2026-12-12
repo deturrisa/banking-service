@@ -3,6 +3,10 @@ package com.alexdeturris.demo.banking_service.service
 import com.alexdeturris.demo.banking_service.config.GoalAccountProperties
 import com.alexdeturris.demo.banking_service.entity.AccountStatus
 import com.alexdeturris.demo.banking_service.entity.GoalAccountEntity
+import com.alexdeturris.demo.banking_service.entity.OperationType
+import com.alexdeturris.demo.banking_service.entity.TransactionSnapshot
+import com.alexdeturris.demo.banking_service.entity.TransactionStatus
+import com.alexdeturris.demo.banking_service.entity.TransactionType
 import com.alexdeturris.demo.banking_service.repository.CustomerRepository
 import com.alexdeturris.demo.banking_service.repository.GoalAccountRepository
 import com.alexdeturris.demo.banking_service.repository.MainAccountRepository
@@ -13,12 +17,14 @@ import com.alexdeturris.demo.banking_service.util.TestFixtures.generateMainAccou
 import com.alexdeturris.demo.banking_service.util.TestFixtures.generateMainAccountEntity
 import com.alexdeturris.demo.banking_service.util.UnitTest
 import com.nhaarman.mockitokotlin2.any
+import com.nhaarman.mockitokotlin2.argThat
 import com.nhaarman.mockitokotlin2.verify
 import com.nhaarman.mockitokotlin2.whenever
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.mockito.Mockito.mock
+import java.math.BigDecimal
 import java.time.Clock
 import java.util.Optional
 
@@ -36,6 +42,8 @@ class GoalAccountServiceTest {
 
     private val idempotentExecutor = IdempotentExecutor(transactionSnapshotRepository)
 
+    private val transactionService = TransactionService(clock, transactionSnapshotRepository, idempotentExecutor)
+
     private val goalAccountProperties = GoalAccountProperties(limitPerMainAccount = 3)
 
     private val validationService = ValidationService(customerRepository, mainAccountRepository, repository, goalAccountProperties)
@@ -47,6 +55,7 @@ class GoalAccountServiceTest {
             transactionSnapshotRepository = transactionSnapshotRepository,
             idempotentExecutor = idempotentExecutor,
             validationService = validationService,
+            transactionService = transactionService,
         )
     }
 
@@ -55,6 +64,8 @@ class GoalAccountServiceTest {
     @BeforeEach
     fun setup() {
         whenever(clock.instant()).thenReturn(timestamp)
+        whenever(transactionSnapshotRepository.save(any()))
+            .thenAnswer { invocation -> invocation.getArgument<TransactionSnapshot>(0) }
     }
 
     @Test
@@ -82,11 +93,36 @@ class GoalAccountServiceTest {
     }
 
     @Test
-    fun `Given a goal account creation request with an initial balance When request is sent Then a credit snapshot is recorded for the same amount`() {
+    fun `Given a goal account creation request without an initial balance When request is sent Then goal account is created with zero balance`() {
+        // Given
+        val request = generateGoalAccountCreationRequest(initialBalance = null)
+        whenever(customerRepository.existsById(request.customerId)).thenReturn(true)
+        whenever(mainAccountRepository.findById(request.mainAccountId))
+            .thenReturn(Optional.of(generateMainAccountEntity(generateMainAccountCreationRequest(customerId = request.customerId))))
+        whenever(repository.save(any()))
+            .thenAnswer { invocation -> invocation.getArgument<GoalAccountEntity>(0) }
+
+        // When
+        val result = service.create(request)
+
+        // Then
+        assertThat(result.status).isEqualTo(AccountStatus.ACTIVE)
+        verify(repository).save(any())
+        verify(transactionSnapshotRepository).save(
+            argThat { snapshot: TransactionSnapshot ->
+                snapshot.type == TransactionType.CREDIT &&
+                    snapshot.amount == BigDecimal.ZERO &&
+                    snapshot.operationType == OperationType.CREATE_GOAL_ACCOUNT &&
+                    snapshot.status == TransactionStatus.COMPLETED &&
+                    snapshot.accountId == result.id &&
+                    snapshot.requestId == request.requestId &&
+                    snapshot.timestamp == timestamp
+            },
+        )
     }
 
     @Test
-    fun `Given a goal account creation request without an initial balance When request is sent Then goal account is created with zero balance`() {
+    fun `Given a goal account creation request with an initial balance When request is sent Then a credit snapshot is recorded for the same amount`() {
     }
 
     @Test
