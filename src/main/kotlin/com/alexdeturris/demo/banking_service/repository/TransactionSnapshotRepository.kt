@@ -8,4 +8,6 @@ import java.util.UUID
 @Repository
 interface TransactionSnapshotRepository : JpaRepository<TransactionSnapshot, UUID> {
     fun findByRequestId(requestId: String): TransactionSnapshot?
+
+    fun findAllByAccountId(accountId: UUID): List<TransactionSnapshot>
 }

@@ -11,6 +11,7 @@ import com.alexdeturris.demo.banking_service.repository.CustomerRepository
 import com.alexdeturris.demo.banking_service.repository.GoalAccountRepository
 import com.alexdeturris.demo.banking_service.repository.MainAccountRepository
 import org.springframework.stereotype.Service
+import java.util.UUID
 
 @Service
 class ValidationService(
@@ -42,7 +43,14 @@ class ValidationService(
     }
 
     private fun GoalAccountCreationRequest.validateParentMainAccountOwnership() {
-        val mainAccount = findParentMainAccount()
+        validateMainAccountOwnership(mainAccountId, customerId)
+    }
+
+    fun validateMainAccountOwnership(
+        mainAccountId: UUID,
+        customerId: String,
+    ) {
+        val mainAccount = findMainAccount(mainAccountId)
         if (mainAccount.customerId != customerId) {
             throw ValidationException(
                 errorCode = ErrorCode.MAIN_ACCOUNT_INVALID_OWNERSHIP.code,
@@ -62,7 +70,7 @@ class ValidationService(
         }
     }
 
-    private fun GoalAccountCreationRequest.findParentMainAccount(): MainAccountEntity =
+    private fun findMainAccount(mainAccountId: UUID): MainAccountEntity =
         mainAccountRepository.findById(mainAccountId).orElse(null)
             ?: throw RecordDoesNotExistException(
                 errorCode = ErrorCode.MAIN_ACCOUNT_NOT_FOUND.code,

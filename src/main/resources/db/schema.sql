@@ -58,3 +58,5 @@ CREATE TABLE IF NOT EXISTS transaction_snapshot (
     ),
     CONSTRAINT ck_transaction_snapshot_status CHECK (status IN ('COMPLETED', 'FAILED', 'REVERSED'))
 );
+
+CREATE INDEX IF NOT EXISTS idx_transaction_snapshot_account_id ON transaction_snapshot (account_id);
