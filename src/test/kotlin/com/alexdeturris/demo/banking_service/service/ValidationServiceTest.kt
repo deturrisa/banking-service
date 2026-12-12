@@ -14,6 +14,7 @@ import com.alexdeturris.demo.banking_service.util.TestFixtures.generateCustomerI
 import com.alexdeturris.demo.banking_service.util.TestFixtures.generateGoalAccountCreationRequest
 import com.alexdeturris.demo.banking_service.util.TestFixtures.generateMainAccountCreationRequest
 import com.alexdeturris.demo.banking_service.util.TestFixtures.generateMainAccountEntity
+import com.alexdeturris.demo.banking_service.util.TestFixtures.generateRequestId
 import com.alexdeturris.demo.banking_service.util.TestFixtures.generateTransactionSnapshot
 import com.alexdeturris.demo.banking_service.util.UnitTest
 import com.nhaarman.mockitokotlin2.any
@@ -179,8 +180,8 @@ class ValidationServiceTest {
         whenever(transactionSnapshotRepository.findAllByAccountId(request.mainAccountId))
             .thenReturn(
                 listOf(
-                    generateTransactionSnapshot(accountId = request.mainAccountId, type = TransactionType.CREDIT, amount = BigDecimal("1000")),
-                    generateTransactionSnapshot(accountId = request.mainAccountId, type = TransactionType.DEBIT, amount = BigDecimal("500")),
+                    generateTransactionSnapshot(accountId = request.mainAccountId, type = TransactionType.CREDIT, amount = BigDecimal("1000"), requestId = generateRequestId()),
+                    generateTransactionSnapshot(accountId = request.mainAccountId, type = TransactionType.DEBIT, amount = BigDecimal("500"), requestId = generateRequestId()),
                 ),
             )
 

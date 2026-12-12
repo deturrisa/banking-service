@@ -45,6 +45,7 @@ CREATE TABLE IF NOT EXISTS transaction_snapshot (
     request_id   VARCHAR(64),
     timestamp      TIMESTAMP WITH TIME ZONE NOT NULL,
     CONSTRAINT pk_transaction_snapshot PRIMARY KEY (id),
+    CONSTRAINT uk_transaction_snapshot_request_id UNIQUE (request_id),
     CONSTRAINT ck_transaction_snapshot_type CHECK (type IN ('CREDIT', 'DEBIT')),
     CONSTRAINT ck_transaction_snapshot_operation_type CHECK (
         operation_type IN (

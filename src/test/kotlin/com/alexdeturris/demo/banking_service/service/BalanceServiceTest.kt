@@ -2,6 +2,7 @@ package com.alexdeturris.demo.banking_service.service
 
 import com.alexdeturris.demo.banking_service.entity.TransactionType
 import com.alexdeturris.demo.banking_service.repository.TransactionSnapshotRepository
+import com.alexdeturris.demo.banking_service.util.TestFixtures.generateRequestId
 import com.alexdeturris.demo.banking_service.util.TestFixtures.generateTransactionSnapshot
 import com.alexdeturris.demo.banking_service.util.UnitTest
 import com.nhaarman.mockitokotlin2.never
@@ -26,9 +27,9 @@ class BalanceServiceTest {
         whenever(transactionSnapshotRepository.findAllByAccountId(accountId))
             .thenReturn(
                 listOf(
-                    generateTransactionSnapshot(accountId = accountId, type = TransactionType.CREDIT, amount = BigDecimal("10000")),
-                    generateTransactionSnapshot(accountId = accountId, type = TransactionType.DEBIT, amount = BigDecimal("2500")),
-                    generateTransactionSnapshot(accountId = accountId, type = TransactionType.CREDIT, amount = BigDecimal("500")),
+                    generateTransactionSnapshot(accountId = accountId, type = TransactionType.CREDIT, amount = BigDecimal("10000"), requestId = generateRequestId()),
+                    generateTransactionSnapshot(accountId = accountId, type = TransactionType.DEBIT, amount = BigDecimal("2500"), requestId = generateRequestId()),
+                    generateTransactionSnapshot(accountId = accountId, type = TransactionType.CREDIT, amount = BigDecimal("500"), requestId = generateRequestId()),
                 ),
             )
 

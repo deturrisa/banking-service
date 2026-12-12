@@ -56,17 +56,16 @@ class TransactionService(
         account: GoalAccount,
         mainAccountId: UUID,
         amount: BigDecimal?,
-    ): List<TransactionSnapshot>? {
+    ) {
         logger.info(
             "Posting transactions for operation ${OperationType.CREATE_GOAL_ACCOUNT} with requestId: $requestId",
         )
-        return idempotentExecutor.executeBatch(
+        idempotentExecutor.executeBatch(
             requestId = requestId,
             operationType = OperationType.CREATE_GOAL_ACCOUNT,
             findCompleted = {
-                listOfNotNull(
-                    transactionSnapshotRepository.findByRequestId(requestId),
-                    transactionSnapshotRepository.findByRequestId("$requestId-DEBIT"),
+                transactionSnapshotRepository.findAllByRequestIdIn(
+                    listOf(requestId, "$requestId-CREDIT", "$requestId-DEBIT"),
                 )
             },
             action = {
@@ -78,7 +77,7 @@ class TransactionService(
                         amount = amount ?: BigDecimal.ZERO,
                         operationType = OperationType.CREATE_GOAL_ACCOUNT,
                         status = TransactionStatus.COMPLETED,
-                        requestId = requestId,
+                        requestId = "$requestId-CREDIT",
                         timestamp = clock.instant(),
                     )
                 val debit =
