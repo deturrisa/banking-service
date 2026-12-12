@@ -20,6 +20,7 @@ class ValidationService(
     private val mainAccountRepository: MainAccountRepository,
     private val goalAccountRepository: GoalAccountRepository,
     private val goalAccountProperties: GoalAccountProperties,
+    private val balanceService: BalanceService,
 ) {
     fun validate(request: MainAccountCreationRequest): Unit =
         with(request) {
@@ -32,6 +33,7 @@ class ValidationService(
             validateCustomerExists(customerId)
             validateParentMainAccountOwnership()
             validateGoalAccountLimitNotReached()
+            validateSufficientFunds()
         }
 
     private fun MainAccountCreationRequest.validateCustomerHasNoMainAccount() {
@@ -73,6 +75,17 @@ class ValidationService(
                 errorCode = ErrorCode.GOAL_ACCOUNT_LIMIT_REACHED.code,
                 message =
                     "Main account '$mainAccountId' has reached its goal account limit of ${goalAccountProperties.limitPerMainAccount}",
+            )
+        }
+    }
+
+    private fun GoalAccountCreationRequest.validateSufficientFunds() {
+        val initial = initialBalance ?: return
+        val balance = balanceService.getMainAccountBalance(mainAccountId)
+        if (balance.compareTo(initial) < 0) {
+            throw ValidationException(
+                errorCode = ErrorCode.INSUFFICIENT_FUNDS.code,
+                message = "Main account '$mainAccountId' balance $balance is insufficient for initial balance $initial",
             )
         }
     }

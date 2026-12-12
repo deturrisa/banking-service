@@ -9,16 +9,7 @@ import java.util.UUID
 @Service
 class BalanceService(
     private val transactionSnapshotRepository: TransactionSnapshotRepository,
-    private val validationService: ValidationService,
 ) {
-    fun getMainAccountBalanceWithOwnershipCheck(
-        mainAccountId: UUID,
-        customerId: String,
-    ): BigDecimal {
-        validationService.validateMainAccountOwnership(mainAccountId, customerId)
-        return getMainAccountBalance(mainAccountId)
-    }
-
     fun getMainAccountBalance(mainAccountId: UUID): BigDecimal =
         transactionSnapshotRepository
             .findAllByAccountId(mainAccountId)

@@ -1,16 +1,20 @@
 package com.alexdeturris.demo.banking_service.service
 
 import com.alexdeturris.demo.banking_service.config.GoalAccountProperties
+import com.alexdeturris.demo.banking_service.entity.AccountStatus
+import com.alexdeturris.demo.banking_service.entity.TransactionType
 import com.alexdeturris.demo.banking_service.exception.ErrorCode
 import com.alexdeturris.demo.banking_service.exception.RecordDoesNotExistException
 import com.alexdeturris.demo.banking_service.exception.ValidationException
 import com.alexdeturris.demo.banking_service.repository.CustomerRepository
 import com.alexdeturris.demo.banking_service.repository.GoalAccountRepository
 import com.alexdeturris.demo.banking_service.repository.MainAccountRepository
+import com.alexdeturris.demo.banking_service.repository.TransactionSnapshotRepository
 import com.alexdeturris.demo.banking_service.util.TestFixtures.generateCustomerId
 import com.alexdeturris.demo.banking_service.util.TestFixtures.generateGoalAccountCreationRequest
 import com.alexdeturris.demo.banking_service.util.TestFixtures.generateMainAccountCreationRequest
 import com.alexdeturris.demo.banking_service.util.TestFixtures.generateMainAccountEntity
+import com.alexdeturris.demo.banking_service.util.TestFixtures.generateTransactionSnapshot
 import com.alexdeturris.demo.banking_service.util.UnitTest
 import com.nhaarman.mockitokotlin2.any
 import com.nhaarman.mockitokotlin2.whenever
@@ -21,6 +25,7 @@ import org.junit.jupiter.api.assertThrows
 import org.mockito.Mockito.mock
 import org.mockito.Mockito.never
 import org.mockito.Mockito.verify
+import java.math.BigDecimal
 import java.util.Optional
 
 @UnitTest
@@ -33,7 +38,11 @@ class ValidationServiceTest {
 
     private val goalAccountProperties = GoalAccountProperties(limitPerMainAccount = 1)
 
-    private val service = ValidationService(customerRepository, mainAccountRepository, goalAccountRepository, goalAccountProperties)
+    private val transactionSnapshotRepository: TransactionSnapshotRepository = mock()
+
+    private val balanceService = BalanceService(transactionSnapshotRepository)
+
+    private val service = ValidationService(customerRepository, mainAccountRepository, goalAccountRepository, goalAccountProperties, balanceService)
 
     @Test
     fun `Given an existing customer without a main account When main account creation request is sent Then no exception is thrown`() {
@@ -138,5 +147,62 @@ class ValidationServiceTest {
         // Then
         assertThat(thrown.errorCode).isEqualTo(ErrorCode.GOAL_ACCOUNT_LIMIT_REACHED.code)
         assertThat(thrown.message).contains(request.mainAccountId.toString())
+    }
+
+    @Test
+    fun `Given insufficient funds in the parent main account When goal account creation request is sent Then creation is rejected`() {
+        // Given
+        val request = generateGoalAccountCreationRequest(initialBalance = BigDecimal("10000"))
+        val ownedAccount = generateMainAccountEntity(generateMainAccountCreationRequest(customerId = request.customerId))
+        whenever(customerRepository.existsById(request.customerId)).thenReturn(true)
+        whenever(mainAccountRepository.findById(request.mainAccountId)).thenReturn(Optional.of(ownedAccount))
+        whenever(goalAccountRepository.countByMainAccountId(request.mainAccountId)).thenReturn(0)
+        whenever(transactionSnapshotRepository.findAllByAccountId(request.mainAccountId))
+            .thenReturn(listOf(generateTransactionSnapshot(accountId = request.mainAccountId, type = TransactionType.CREDIT, amount = BigDecimal("500"))))
+
+        // When
+        val thrown = assertThrows<ValidationException> { service.validate(request) }
+
+        // Then
+        assertThat(thrown.errorCode).isEqualTo(ErrorCode.INSUFFICIENT_FUNDS.code)
+        assertThat(thrown.message).contains(request.mainAccountId.toString())
+    }
+
+    @Test
+    fun `Given sufficient funds in the parent main account When goal account creation request is sent Then no exception is thrown`() {
+        // Given
+        val request = generateGoalAccountCreationRequest(initialBalance = BigDecimal("500"))
+        val ownedAccount = generateMainAccountEntity(generateMainAccountCreationRequest(customerId = request.customerId))
+        whenever(customerRepository.existsById(request.customerId)).thenReturn(true)
+        whenever(mainAccountRepository.findById(request.mainAccountId)).thenReturn(Optional.of(ownedAccount))
+        whenever(goalAccountRepository.countByMainAccountId(request.mainAccountId)).thenReturn(0)
+        whenever(transactionSnapshotRepository.findAllByAccountId(request.mainAccountId))
+            .thenReturn(
+                listOf(
+                    generateTransactionSnapshot(accountId = request.mainAccountId, type = TransactionType.CREDIT, amount = BigDecimal("1000")),
+                    generateTransactionSnapshot(accountId = request.mainAccountId, type = TransactionType.DEBIT, amount = BigDecimal("500")),
+                ),
+            )
+
+        // When / Then
+        assertDoesNotThrow { service.validate(request) }
+    }
+
+    @Test
+    fun `Given a closed main account When ownership validation is requested Then exception thrown`() {
+        // Given
+        val customerId = generateCustomerId()
+        val closedAccount =
+            generateMainAccountEntity(
+                generateMainAccountCreationRequest(customerId = customerId),
+                status = AccountStatus.CLOSED,
+            )
+        whenever(mainAccountRepository.findById(closedAccount.id)).thenReturn(Optional.of(closedAccount))
+
+        // When
+        val thrown = assertThrows<ValidationException> { service.validateMainAccountOwnership(closedAccount.id, customerId) }
+
+        // Then
+        assertThat(thrown.errorCode).isEqualTo(ErrorCode.MAIN_ACCOUNT_NOT_ACTIVE.code)
     }
 }

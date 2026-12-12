@@ -37,7 +37,14 @@ class GoalAccountService(
                         .run(repository::save)
                         .also { logger.info("Goal account successfully persisted to db") }
                         .run(GoalAccount::from)
-                        .also { transactionService.postGoalAccountCreationTransaction(requestId, it, initialBalance) }
+                        .also { account ->
+                            transactionService.postGoalAccountCreationTransactions(
+                                requestId,
+                                account,
+                                mainAccountId,
+                                initialBalance,
+                            )
+                        }
                 },
             )
         }

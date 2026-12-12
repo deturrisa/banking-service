@@ -17,7 +17,25 @@ class IdempotentExecutor(
         action: () -> T,
     ): T {
         findCompleted()?.let { return it }
+        ensureNoConflict(requestId, operationType)
+        return action()
+    }
 
+    fun <T> executeBatch(
+        requestId: String,
+        operationType: OperationType,
+        findCompleted: () -> List<T>?,
+        action: () -> List<T>,
+    ): List<T> {
+        findCompleted()?.takeIf { it.isNotEmpty() }?.let { return it }
+        ensureNoConflict(requestId, operationType)
+        return action()
+    }
+
+    private fun ensureNoConflict(
+        requestId: String,
+        operationType: OperationType,
+    ) {
         val existingSnapshot = transactionSnapshotRepository.findByRequestId(requestId)
         if (existingSnapshot != null && existingSnapshot.operationType != operationType) {
             throw IdempotencyConflictException(
@@ -25,7 +43,5 @@ class IdempotentExecutor(
                 message = "requestId '$requestId' already used for ${existingSnapshot.operationType}",
             )
         }
-
-        return action()
     }
 }
