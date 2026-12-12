@@ -129,7 +129,7 @@ class GoalAccountServiceTest {
                     snapshots.single().operationType == OperationType.CREATE_GOAL_ACCOUNT &&
                     snapshots.single().status == TransactionStatus.COMPLETED &&
                     snapshots.single().accountId == result.id &&
-                    snapshots.single().requestId == "${request.requestId}-CREDIT" &&
+                    snapshots.single().requestId == request.requestId &&
                     snapshots.single().timestamp == timestamp
             },
         )
@@ -153,7 +153,7 @@ class GoalAccountServiceTest {
         verify(transactionSnapshotRepository).saveAll(
             argThat { snapshots: List<TransactionSnapshot> ->
                 snapshots.size == 2 &&
-                    snapshots.any { it.type == TransactionType.CREDIT && it.amount == BigDecimal("10000.00") && it.accountId == result.id && it.requestId == "${request.requestId}-CREDIT" } &&
+                    snapshots.any { it.type == TransactionType.CREDIT && it.amount == BigDecimal("10000.00") && it.accountId == result.id && it.requestId == request.requestId } &&
                     snapshots.any { it.type == TransactionType.DEBIT && it.amount == BigDecimal("10000.00") && it.accountId == request.mainAccountId && it.requestId == "${request.requestId}-DEBIT" }
             },
         )
@@ -178,7 +178,7 @@ class GoalAccountServiceTest {
                     snapshots.single { it.type == TransactionType.CREDIT }.run {
                         accountId == result.id &&
                             amount == BigDecimal("10000.00") &&
-                            requestId == "${request.requestId}-CREDIT"
+                            requestId == request.requestId
                     } &&
                     snapshots.single { it.type == TransactionType.DEBIT }.run {
                         accountId == request.mainAccountId &&
@@ -214,7 +214,6 @@ class GoalAccountServiceTest {
         // Given
         val requestId = generateRequestId()
         val request = generateGoalAccountCreationRequest(requestId = requestId)
-        arrangeMainAccount(request)
         val existingGoalEntity = generateGoalAccountEntity(request)
         whenever(repository.findByRequestId(requestId)).thenReturn(existingGoalEntity)
 
@@ -233,8 +232,7 @@ class GoalAccountServiceTest {
         val requestId = generateRequestId()
         val request = generateGoalAccountCreationRequest(requestId = requestId)
         arrangeMainAccount(request)
-        val existingSnapshot = generateTransactionSnapshot(requestId = "$requestId-CREDIT", operationType = OperationType.DEPOSIT)
-        whenever(transactionSnapshotRepository.findAllByRequestIdIn(any())).thenReturn(listOf(existingSnapshot))
+        val existingSnapshot = generateTransactionSnapshot(requestId = requestId, operationType = OperationType.DEPOSIT)
         whenever(transactionSnapshotRepository.findByRequestId(requestId)).thenReturn(existingSnapshot)
 
         // When

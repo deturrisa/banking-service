@@ -21,17 +21,6 @@ class IdempotentExecutor(
         return action()
     }
 
-    fun <T> executeBatch(
-        requestId: String,
-        operationType: OperationType,
-        findCompleted: () -> List<T>?,
-        action: () -> List<T>,
-    ): List<T> {
-        findCompleted()?.takeIf { it.isNotEmpty() }?.let { return it }
-        ensureNoConflict(requestId, operationType)
-        return action()
-    }
-
     private fun ensureNoConflict(
         requestId: String,
         operationType: OperationType,

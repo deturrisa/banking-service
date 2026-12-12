@@ -24,7 +24,6 @@ class MainAccountService(
     fun create(request: MainAccountCreationRequest): MainAccount =
         with(request) {
             logger.info("Account creation requested at: $clientTimestamp")
-            validateRequest()
             idempotentExecutor.execute(
                 requestId = requestId,
                 operationType = OperationType.CREATE_MAIN_ACCOUNT,
@@ -32,6 +31,7 @@ class MainAccountService(
                     findAccountByRequestId()
                 },
                 action = {
+                    validateRequest()
                     MainAccountEntity
                         .from(request, clock.instant())
                         .run(repository::save)

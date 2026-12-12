@@ -26,12 +26,12 @@ class GoalAccountService(
     fun create(request: GoalAccountCreationRequest): GoalAccount =
         with(request) {
             logger.info("Goal account creation requested at: $clientTimestamp")
-            validateRequest()
             idempotentExecutor.execute(
                 requestId = requestId,
                 operationType = OperationType.CREATE_GOAL_ACCOUNT,
                 findCompleted = { findGoalAccountByRequestId() },
                 action = {
+                    validateRequest()
                     GoalAccountEntity
                         .from(request, clock.instant())
                         .run(repository::save)
