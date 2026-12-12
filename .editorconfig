@@ -13,3 +13,6 @@ max_line_length = 120
 ktlint_standard_package-name = disabled
 ktlint_standard_no-wildcard-imports = enabled
 ktlint_standard_no-unused-imports = enabled
+
+[src/test/**/*.kt]
+max_line_length = 200
