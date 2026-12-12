@@ -4,9 +4,9 @@ import java.math.BigDecimal
 import java.time.Instant
 
 data class MainAccountCreationRequest(
-    val requestId: String,
-    val customerId: String,
-    val denomination: String = "PHP",
-    val clientTimestamp: Instant,
+    override val requestId: String,
+    override val customerId: String,
+    override val denomination: String = "PHP",
+    override val clientTimestamp: Instant,
     val amount: BigDecimal?,
-)
+) : AccountCreationRequest

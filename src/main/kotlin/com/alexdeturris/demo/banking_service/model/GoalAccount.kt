@@ -6,15 +6,15 @@ import java.time.Instant
 import java.util.UUID
 
 data class GoalAccount(
-    val id: UUID,
-    val customerId: String,
+    override val id: UUID,
+    override val customerId: String,
     val name: String?,
     val mainAccountId: UUID,
-    val status: AccountStatus,
-    val denomination: String,
-    val createdAt: Instant,
-    val updatedAt: Instant,
-) {
+    override val status: AccountStatus,
+    override val denomination: String,
+    override val createdAt: Instant,
+    override val updatedAt: Instant,
+) : Account {
     companion object {
         fun from(entity: GoalAccountEntity) =
             with(entity) {
