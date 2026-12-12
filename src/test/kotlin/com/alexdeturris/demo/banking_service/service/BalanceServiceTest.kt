@@ -1,5 +1,6 @@
 package com.alexdeturris.demo.banking_service.service
 
+import com.alexdeturris.demo.banking_service.entity.AccountStatus
 import com.alexdeturris.demo.banking_service.entity.TransactionType
 import com.alexdeturris.demo.banking_service.exception.ErrorCode
 import com.alexdeturris.demo.banking_service.exception.RecordDoesNotExistException
@@ -114,6 +115,25 @@ class BalanceServiceTest {
 
         // Then
         assertThat(thrown.errorCode).isEqualTo(ErrorCode.MAIN_ACCOUNT_NOT_FOUND.code)
+        verify(transactionSnapshotRepository, never()).findAllByAccountId(accountId)
+    }
+
+    @Test
+    fun `Given a closed main account When balance with ownership check is requested Then exception thrown`() {
+        // Given
+        val customerId = "1234567890"
+        val accountId = UUID.randomUUID()
+        whenever(mainAccountRepository.findById(accountId))
+            .thenReturn(Optional.of(generateMainAccountEntity(generateMainAccountCreationRequest(customerId = customerId), status = AccountStatus.CLOSED)))
+
+        // When
+        val thrown =
+            assertThrows<ValidationException> {
+                service.getMainAccountBalanceWithOwnershipCheck(accountId, customerId)
+            }
+
+        // Then
+        assertThat(thrown.errorCode).isEqualTo(ErrorCode.MAIN_ACCOUNT_NOT_ACTIVE.code)
         verify(transactionSnapshotRepository, never()).findAllByAccountId(accountId)
     }
 

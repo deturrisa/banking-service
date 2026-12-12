@@ -29,7 +29,17 @@ object TestFixtures {
     fun generateMainAccountEntity(
         request: MainAccountCreationRequest = generateMainAccountCreationRequest(),
         timestamp: Instant = TIMESTAMP,
-    ) = MainAccountEntity.from(request, timestamp)
+        status: AccountStatus = AccountStatus.ACTIVE,
+    ) = MainAccountEntity(
+        id = UUID.randomUUID(),
+        customerId = request.customerId,
+        accountNumber = UUID.randomUUID().toString().replace("-", ""),
+        status = status,
+        denomination = request.denomination,
+        requestId = request.requestId,
+        createdAt = timestamp,
+        updatedAt = timestamp,
+    )
 
     fun generateMainAccount(
         id: UUID = UUID.randomUUID(),

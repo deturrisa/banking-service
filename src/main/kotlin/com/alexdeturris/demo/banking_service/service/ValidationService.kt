@@ -1,6 +1,7 @@
 package com.alexdeturris.demo.banking_service.service
 
 import com.alexdeturris.demo.banking_service.config.GoalAccountProperties
+import com.alexdeturris.demo.banking_service.entity.AccountStatus
 import com.alexdeturris.demo.banking_service.entity.MainAccountEntity
 import com.alexdeturris.demo.banking_service.exception.ErrorCode
 import com.alexdeturris.demo.banking_service.exception.RecordDoesNotExistException
@@ -51,6 +52,12 @@ class ValidationService(
         customerId: String,
     ) {
         val mainAccount = findMainAccount(mainAccountId)
+        if (mainAccount.status != AccountStatus.ACTIVE) {
+            throw ValidationException(
+                errorCode = ErrorCode.MAIN_ACCOUNT_NOT_ACTIVE.code,
+                message = "Main account '${mainAccount.id}' is not active (status: ${mainAccount.status})",
+            )
+        }
         if (mainAccount.customerId != customerId) {
             throw ValidationException(
                 errorCode = ErrorCode.MAIN_ACCOUNT_INVALID_OWNERSHIP.code,
