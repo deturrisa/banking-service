@@ -48,7 +48,25 @@ class MainAccountService(
 
     @Transactional
     fun deposit(request: DepositRequest): TransactionSnapshot =
-        TODO("BIG-168: deposit into main account with requestId idempotency")
+        with(request) {
+            logger.info("Deposit requested at: $clientTimestamp")
+            idempotentExecutor.execute(
+                requestId = requestId,
+                operationType = OperationType.DEPOSIT,
+                findCompleted = { findDepositByRequestId() },
+                action = {
+                    validateRequest()
+                    transactionService.postDepositTransaction(requestId, accountId, amount)
+                },
+            )
+        }
+
+    private fun DepositRequest.findDepositByRequestId(): TransactionSnapshot? =
+        transactionSnapshotRepository.findByRequestIdAndOperationType(requestId, OperationType.DEPOSIT)?.also {
+            logger.warn("Duplicate requestId: $requestId, returning original result")
+        }
+
+    private fun DepositRequest.validateRequest() = validationService.validate(this)
 
     private fun MainAccountCreationRequest.findAccountByRequestId(): MainAccount? =
         repository.findByRequestId(requestId)?.let { existing ->

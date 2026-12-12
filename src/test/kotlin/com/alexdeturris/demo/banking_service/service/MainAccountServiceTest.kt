@@ -276,6 +276,7 @@ class MainAccountServiceTest {
         // Then
         assertThat(result).isEqualTo(existingSnapshot)
         verify(transactionSnapshotRepository).findByRequestIdAndOperationType(requestId, OperationType.DEPOSIT)
+        verify(validationService, never()).validate(any<DepositRequest>())
         verify(transactionService, never()).postDepositTransaction(any(), any(), any())
     }
 
