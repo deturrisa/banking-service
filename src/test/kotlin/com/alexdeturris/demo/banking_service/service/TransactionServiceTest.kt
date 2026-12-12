@@ -113,7 +113,7 @@ class TransactionServiceTest {
                             amount == BigDecimal("10000.00") &&
                             operationType == OperationType.CREATE_GOAL_ACCOUNT &&
                             status == TransactionStatus.COMPLETED &&
-                            requestId == "${request.requestId}-CREDIT"
+                            requestId == request.requestId
                     } &&
                     snapshots.single { it.type == TransactionType.DEBIT }.run {
                         accountId == mainAccountId &&
@@ -146,7 +146,7 @@ class TransactionServiceTest {
                             amount == BigDecimal.ZERO &&
                             operationType == OperationType.CREATE_GOAL_ACCOUNT &&
                             status == TransactionStatus.COMPLETED &&
-                            requestId == "${request.requestId}-CREDIT" &&
+                            requestId == request.requestId &&
                             timestamp == timestamp
                     }
             },
