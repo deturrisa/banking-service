@@ -16,6 +16,7 @@ import com.nhaarman.mockitokotlin2.any
 import com.nhaarman.mockitokotlin2.whenever
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertDoesNotThrow
 import org.junit.jupiter.api.assertThrows
 import org.mockito.Mockito.mock
 import org.mockito.Mockito.never
@@ -33,6 +34,18 @@ class ValidationServiceTest {
     private val goalAccountProperties = GoalAccountProperties(limitPerMainAccount = 1)
 
     private val service = ValidationService(customerRepository, mainAccountRepository, goalAccountRepository, goalAccountProperties)
+
+    @Test
+    fun `Given an existing customer without a main account When main account creation request is sent Then no exception is thrown`() {
+        // Given
+        val customerId = generateCustomerId()
+        val request = generateMainAccountCreationRequest(customerId = customerId)
+        whenever(customerRepository.existsById(customerId)).thenReturn(true)
+        whenever(mainAccountRepository.existsByCustomerId(customerId)).thenReturn(false)
+
+        // When / Then
+        assertDoesNotThrow { service.validate(request) }
+    }
 
     @Test
     fun `Given a customer that does not exist When main account creation request is sent Then exception thrown`() {
@@ -64,6 +77,19 @@ class ValidationServiceTest {
         // Then
         assertThat(thrown.errorCode).isEqualTo(ErrorCode.CUSTOMER_ALREADY_HAS_MAIN_ACCOUNT.code)
         assertThat(thrown.message).contains(customerId)
+    }
+
+    @Test
+    fun `Given an existing customer owning the parent main account below the goal account limit When goal account creation request is sent Then no exception is thrown`() {
+        // Given
+        val request = generateGoalAccountCreationRequest()
+        val ownedAccount = generateMainAccountEntity(generateMainAccountCreationRequest(customerId = request.customerId))
+        whenever(customerRepository.existsById(request.customerId)).thenReturn(true)
+        whenever(mainAccountRepository.findById(request.mainAccountId)).thenReturn(Optional.of(ownedAccount))
+        whenever(goalAccountRepository.countByMainAccountId(request.mainAccountId)).thenReturn(0)
+
+        // When / Then
+        assertDoesNotThrow { service.validate(request) }
     }
 
     @Test
