@@ -121,7 +121,6 @@ class GoalAccountService(
         transactionService.postGoalAccountCreationTransactions(
             requestId,
             account,
-            mainAccountId,
             initialBalance,
         )
     }

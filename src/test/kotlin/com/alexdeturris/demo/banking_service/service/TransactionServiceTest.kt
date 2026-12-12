@@ -97,10 +97,9 @@ class TransactionServiceTest {
         // Given
         val request = generateGoalAccountCreationRequest(initialBalance = BigDecimal("10000.00"))
         val account = GoalAccount.from(generateGoalAccountEntity(request))
-        val mainAccountId = UUID.randomUUID()
 
         // When
-        service.postGoalAccountCreationTransactions(request.requestId, account, mainAccountId, request.initialBalance)
+        service.postGoalAccountCreationTransactions(request.requestId, account, request.initialBalance)
 
         // Then
         verify(transactionSnapshotRepository).saveAll(
@@ -114,7 +113,7 @@ class TransactionServiceTest {
                             requestId == request.requestId
                     } &&
                     snapshots.single { it.type == TransactionType.DEBIT }.run {
-                        accountId == mainAccountId &&
+                        accountId == account.mainAccountId &&
                             amount == BigDecimal("10000.00") &&
                             operationType == OperationType.CREATE_GOAL_ACCOUNT &&
                             status == TransactionStatus.COMPLETED &&
@@ -164,10 +163,9 @@ class TransactionServiceTest {
         // Given
         val request = generateGoalAccountCreationRequest(initialBalance = null)
         val account = GoalAccount.from(generateGoalAccountEntity(request))
-        val mainAccountId = UUID.randomUUID()
 
         // When
-        service.postGoalAccountCreationTransactions(request.requestId, account, mainAccountId, request.initialBalance)
+        service.postGoalAccountCreationTransactions(request.requestId, account, request.initialBalance)
 
         // Then
         verify(transactionSnapshotRepository).saveAll(

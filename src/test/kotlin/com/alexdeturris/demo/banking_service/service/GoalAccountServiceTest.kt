@@ -95,7 +95,7 @@ class GoalAccountServiceTest {
         assertThat(result.updatedAt).isEqualTo(timestamp)
         verify(repository).save(any())
         verify(validationService).validate(request)
-        verify(transactionService).postGoalAccountCreationTransactions(request.requestId, result, request.mainAccountId, request.initialBalance)
+        verify(transactionService).postGoalAccountCreationTransactions(request.requestId, result, request.initialBalance)
     }
 
     @Test
@@ -109,7 +109,7 @@ class GoalAccountServiceTest {
         val result = service.create(request)
 
         // Then
-        verify(transactionService).postGoalAccountCreationTransactions(request.requestId, result, request.mainAccountId, BigDecimal("10000.00"))
+        verify(transactionService).postGoalAccountCreationTransactions(request.requestId, result, BigDecimal("10000.00"))
     }
 
     @Test
@@ -121,7 +121,7 @@ class GoalAccountServiceTest {
             .thenAnswer { invocation -> invocation.getArgument<GoalAccountEntity>(0) }
         doThrow(ledgerFailure)
             .whenever(transactionService)
-            .postGoalAccountCreationTransactions(eq(request.requestId), any(), eq(request.mainAccountId), anyOrNull())
+            .postGoalAccountCreationTransactions(eq(request.requestId), any(), anyOrNull())
 
         // When
         val thrown = assertThrows<RuntimeException> { service.create(request) }
@@ -144,7 +144,7 @@ class GoalAccountServiceTest {
         // Then
         assertThat(thrown).isSameAs(validationFailure)
         verify(repository, never()).save(any())
-        verify(transactionService, never()).postGoalAccountCreationTransactions(any(), any(), any(), anyOrNull())
+        verify(transactionService, never()).postGoalAccountCreationTransactions(any(), any(), anyOrNull())
     }
 
     @Test
@@ -163,7 +163,7 @@ class GoalAccountServiceTest {
         assertThat(result).isEqualTo(GoalAccount.from(existingGoalEntity))
         verify(repository, never()).save(any())
         verify(validationService, never()).validate(any<GoalAccountCreationRequest>())
-        verify(transactionService, never()).postGoalAccountCreationTransactions(any(), any(), any(), anyOrNull())
+        verify(transactionService, never()).postGoalAccountCreationTransactions(any(), any(), anyOrNull())
     }
 
     @Test
@@ -181,7 +181,7 @@ class GoalAccountServiceTest {
         // Then
         assertThat(thrown).isSameAs(conflict)
         verify(repository, never()).save(any())
-        verify(transactionService, never()).postGoalAccountCreationTransactions(any(), any(), any(), anyOrNull())
+        verify(transactionService, never()).postGoalAccountCreationTransactions(any(), any(), anyOrNull())
     }
 
     @Test

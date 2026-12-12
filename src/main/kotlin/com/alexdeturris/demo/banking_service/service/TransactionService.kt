@@ -44,7 +44,6 @@ class TransactionService(
     fun postGoalAccountCreationTransactions(
         requestId: String,
         account: GoalAccount,
-        mainAccountId: UUID,
         amount: BigDecimal?,
     ) {
         logger.info(
@@ -66,7 +65,7 @@ class TransactionService(
                 TransactionSnapshot(
                     id = UUID.randomUUID(),
                     type = TransactionType.DEBIT,
-                    accountId = mainAccountId,
+                    accountId = account.mainAccountId,
                     amount = it,
                     operationType = OperationType.CREATE_GOAL_ACCOUNT,
                     status = TransactionStatus.COMPLETED,
