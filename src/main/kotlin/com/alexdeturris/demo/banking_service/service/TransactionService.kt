@@ -17,9 +17,8 @@ import java.util.UUID
 class TransactionService(
     private val clock: Clock,
     private val transactionSnapshotRepository: TransactionSnapshotRepository,
-    private val idempotentExecutor: IdempotentExecutor,
 ) {
-    private val logger = LoggerFactory.getLogger(TransactionService::class.java)
+    private val logger = LoggerFactory.getLogger(this::class.java)
 
     fun postMainAccountCreationTransaction(
         requestId: String,
@@ -27,26 +26,17 @@ class TransactionService(
         amount: BigDecimal?,
     ) {
         logger.info("Posting transaction for operation ${OperationType.CREATE_MAIN_ACCOUNT} with requestId: $requestId")
-        idempotentExecutor.execute(
-            requestId = requestId,
-            operationType = OperationType.CREATE_MAIN_ACCOUNT,
-            findCompleted = { transactionSnapshotRepository.findByRequestId(requestId) },
-            action = {
-                with(account) {
-                    transactionSnapshotRepository.save(
-                        TransactionSnapshot(
-                            id = UUID.randomUUID(),
-                            type = TransactionType.CREDIT,
-                            accountId = id,
-                            amount = amount ?: BigDecimal.ZERO,
-                            operationType = OperationType.CREATE_MAIN_ACCOUNT,
-                            status = TransactionStatus.COMPLETED,
-                            requestId = requestId,
-                            timestamp = clock.instant(),
-                        ),
-                    )
-                }
-            },
+        transactionSnapshotRepository.save(
+            TransactionSnapshot(
+                id = UUID.randomUUID(),
+                type = TransactionType.CREDIT,
+                accountId = account.id,
+                amount = amount ?: BigDecimal.ZERO,
+                operationType = OperationType.CREATE_MAIN_ACCOUNT,
+                status = TransactionStatus.COMPLETED,
+                requestId = requestId,
+                timestamp = clock.instant(),
+            ),
         )
         logger.info("Successfully posted transaction for operation ${OperationType.CREATE_MAIN_ACCOUNT}")
     }
@@ -60,41 +50,30 @@ class TransactionService(
         logger.info(
             "Posting transactions for operation ${OperationType.CREATE_GOAL_ACCOUNT} with requestId: $requestId",
         )
-        idempotentExecutor.executeBatch(
-            requestId = requestId,
-            operationType = OperationType.CREATE_GOAL_ACCOUNT,
-            findCompleted = {
-                transactionSnapshotRepository.findAllByRequestIdIn(
-                    listOf(requestId, "$requestId-CREDIT", "$requestId-DEBIT"),
+        val credit =
+            TransactionSnapshot(
+                id = UUID.randomUUID(),
+                type = TransactionType.CREDIT,
+                accountId = account.id,
+                amount = amount ?: BigDecimal.ZERO,
+                operationType = OperationType.CREATE_GOAL_ACCOUNT,
+                status = TransactionStatus.COMPLETED,
+                requestId = "$requestId-CREDIT",
+                timestamp = clock.instant(),
+            )
+        val debit =
+            amount?.let {
+                TransactionSnapshot(
+                    id = UUID.randomUUID(),
+                    type = TransactionType.DEBIT,
+                    accountId = mainAccountId,
+                    amount = it,
+                    operationType = OperationType.CREATE_GOAL_ACCOUNT,
+                    status = TransactionStatus.COMPLETED,
+                    requestId = "$requestId-DEBIT",
+                    timestamp = clock.instant(),
                 )
-            },
-            action = {
-                val credit =
-                    TransactionSnapshot(
-                        id = UUID.randomUUID(),
-                        type = TransactionType.CREDIT,
-                        accountId = account.id,
-                        amount = amount ?: BigDecimal.ZERO,
-                        operationType = OperationType.CREATE_GOAL_ACCOUNT,
-                        status = TransactionStatus.COMPLETED,
-                        requestId = "$requestId-CREDIT",
-                        timestamp = clock.instant(),
-                    )
-                val debit =
-                    amount?.let {
-                        TransactionSnapshot(
-                            id = UUID.randomUUID(),
-                            type = TransactionType.DEBIT,
-                            accountId = mainAccountId,
-                            amount = it,
-                            operationType = OperationType.CREATE_GOAL_ACCOUNT,
-                            status = TransactionStatus.COMPLETED,
-                            requestId = "$requestId-DEBIT",
-                            timestamp = clock.instant(),
-                        )
-                    }
-                transactionSnapshotRepository.saveAll(listOfNotNull(credit, debit))
-            },
-        )
+            }
+        transactionSnapshotRepository.saveAll(listOfNotNull(credit, debit))
     }
 }

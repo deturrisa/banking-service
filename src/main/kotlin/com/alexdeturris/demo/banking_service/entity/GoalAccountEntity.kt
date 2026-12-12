@@ -28,6 +28,8 @@ class GoalAccountEntity(
     val status: AccountStatus,
     @Column(name = "denomination", nullable = false, length = 3)
     val denomination: String,
+    @Column(name = "request_id", nullable = false, length = 64, updatable = false)
+    val requestId: String,
     @Column(name = "created_at", nullable = false, updatable = false)
     val createdAt: Instant,
     @Column(name = "updated_at", nullable = false, updatable = false)
@@ -45,6 +47,7 @@ class GoalAccountEntity(
                 mainAccountId = mainAccountId,
                 status = AccountStatus.ACTIVE,
                 denomination = denomination,
+                requestId = requestId,
                 createdAt = timestamp,
                 updatedAt = timestamp,
             )

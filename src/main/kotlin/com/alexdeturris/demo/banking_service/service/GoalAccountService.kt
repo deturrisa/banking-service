@@ -52,8 +52,8 @@ class GoalAccountService(
     private fun GoalAccountCreationRequest.validateRequest() = validationService.validate(this)
 
     private fun GoalAccountCreationRequest.findGoalAccountByRequestId(): GoalAccount? =
-        transactionSnapshotRepository
-            .findByRequestId(requestId)
-            ?.let { snapshot -> repository.findById(snapshot.accountId).orElse(null) }
-            ?.let(GoalAccount::from)
+        repository.findByRequestId(requestId)?.let { existing ->
+            logger.warn("Duplicate requestId: $requestId, returning original result")
+            GoalAccount.from(existing)
+        }
 }

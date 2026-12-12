@@ -12,6 +12,7 @@ data class GoalAccount(
     val mainAccountId: UUID,
     override val status: AccountStatus,
     override val denomination: String,
+    val requestId: String,
     override val createdAt: Instant,
     override val updatedAt: Instant,
 ) : Account {
@@ -25,6 +26,7 @@ data class GoalAccount(
                     mainAccountId = mainAccountId,
                     status = status,
                     denomination = denomination,
+                    requestId = requestId,
                     createdAt = createdAt,
                     updatedAt = updatedAt,
                 )

@@ -29,9 +29,11 @@ CREATE TABLE IF NOT EXISTS goal_account (
     main_account_id UUID                     NOT NULL,
     status          VARCHAR(16)              NOT NULL,
     denomination    VARCHAR(3)               NOT NULL,
+    request_id      VARCHAR(64)              NOT NULL,
     created_at      TIMESTAMP WITH TIME ZONE NOT NULL,
     updated_at      TIMESTAMP WITH TIME ZONE NOT NULL,
     CONSTRAINT pk_goal_account PRIMARY KEY (id),
+    CONSTRAINT uk_goal_account_request_id UNIQUE (request_id),
     CONSTRAINT ck_goal_account_status CHECK (status IN ('ACTIVE', 'CLOSED'))
 );
 

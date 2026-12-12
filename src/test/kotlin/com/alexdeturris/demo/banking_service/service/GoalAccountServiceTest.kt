@@ -53,7 +53,7 @@ class GoalAccountServiceTest {
 
     private val idempotentExecutor = IdempotentExecutor(transactionSnapshotRepository)
 
-    private val transactionService = TransactionService(clock, transactionSnapshotRepository, idempotentExecutor)
+    private val transactionService = TransactionService(clock, transactionSnapshotRepository)
 
     private val goalAccountProperties = GoalAccountProperties(limitPerMainAccount = 3)
 
@@ -216,9 +216,7 @@ class GoalAccountServiceTest {
         val request = generateGoalAccountCreationRequest(requestId = requestId)
         arrangeMainAccount(request)
         val existingGoalEntity = generateGoalAccountEntity(request)
-        val existingSnapshot = generateTransactionSnapshot(requestId = requestId, accountId = existingGoalEntity.id)
-        whenever(transactionSnapshotRepository.findByRequestId(requestId)).thenReturn(existingSnapshot)
-        whenever(repository.findById(existingGoalEntity.id)).thenReturn(Optional.of(existingGoalEntity))
+        whenever(repository.findByRequestId(requestId)).thenReturn(existingGoalEntity)
 
         // When
         val result = service.create(request)
@@ -235,7 +233,8 @@ class GoalAccountServiceTest {
         val requestId = generateRequestId()
         val request = generateGoalAccountCreationRequest(requestId = requestId)
         arrangeMainAccount(request)
-        val existingSnapshot = generateTransactionSnapshot(requestId = requestId, operationType = OperationType.DEPOSIT)
+        val existingSnapshot = generateTransactionSnapshot(requestId = "$requestId-CREDIT", operationType = OperationType.DEPOSIT)
+        whenever(transactionSnapshotRepository.findAllByRequestIdIn(any())).thenReturn(listOf(existingSnapshot))
         whenever(transactionSnapshotRepository.findByRequestId(requestId)).thenReturn(existingSnapshot)
 
         // When

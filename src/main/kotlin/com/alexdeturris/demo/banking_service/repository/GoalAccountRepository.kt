@@ -8,4 +8,6 @@ import java.util.UUID
 @Repository
 interface GoalAccountRepository : JpaRepository<GoalAccountEntity, UUID> {
     fun countByMainAccountId(mainAccountId: UUID): Long
+
+    fun findByRequestId(requestId: String): GoalAccountEntity?
 }

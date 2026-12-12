@@ -8,10 +8,8 @@ import com.alexdeturris.demo.banking_service.repository.TransactionSnapshotRepos
 import com.alexdeturris.demo.banking_service.util.TestFixtures.TIMESTAMP
 import com.alexdeturris.demo.banking_service.util.TestFixtures.generateMainAccount
 import com.alexdeturris.demo.banking_service.util.TestFixtures.generateRequestId
-import com.alexdeturris.demo.banking_service.util.TestFixtures.generateTransactionSnapshot
 import com.alexdeturris.demo.banking_service.util.UnitTest
 import com.nhaarman.mockitokotlin2.any
-import com.nhaarman.mockitokotlin2.never
 import com.nhaarman.mockitokotlin2.verify
 import com.nhaarman.mockitokotlin2.whenever
 import org.junit.jupiter.api.BeforeEach
@@ -27,13 +25,10 @@ class TransactionServiceTest {
 
     private val transactionSnapshotRepository: TransactionSnapshotRepository = mock()
 
-    private val idempotentExecutor = IdempotentExecutor(transactionSnapshotRepository)
-
     private val service: TransactionService by lazy {
         TransactionService(
             clock = clock,
             transactionSnapshotRepository = transactionSnapshotRepository,
-            idempotentExecutor = idempotentExecutor,
         )
     }
 
@@ -42,6 +37,8 @@ class TransactionServiceTest {
     @BeforeEach
     fun setup() {
         whenever(clock.instant()).thenReturn(timestamp)
+        whenever(transactionSnapshotRepository.save(any()))
+            .thenAnswer { invocation -> invocation.getArgument<TransactionSnapshot>(0) }
     }
 
     @Test
@@ -50,8 +47,6 @@ class TransactionServiceTest {
         val requestId = generateRequestId()
         val amount = BigDecimal("10000")
         val account = generateMainAccount()
-        whenever(transactionSnapshotRepository.save(any()))
-            .thenAnswer { invocation -> invocation.getArgument<TransactionSnapshot>(0) }
 
         // When
         service.postMainAccountCreationTransaction(requestId, account, amount)
@@ -75,8 +70,6 @@ class TransactionServiceTest {
         // Given
         val requestId = generateRequestId()
         val account = generateMainAccount()
-        whenever(transactionSnapshotRepository.save(any()))
-            .thenAnswer { invocation -> invocation.getArgument<TransactionSnapshot>(0) }
 
         // When
         service.postMainAccountCreationTransaction(requestId, account, null)
@@ -93,21 +86,5 @@ class TransactionServiceTest {
                     snapshot.timestamp == timestamp
             },
         )
-    }
-
-    @Test
-    fun `Given a requestId already used for account creation When transaction is posted again Then the existing snapshot is returned without recording a new one`() {
-        // Given
-        val requestId = generateRequestId()
-        val account = generateMainAccount()
-        val amount = BigDecimal("10000")
-        val existingSnapshot = generateTransactionSnapshot(requestId = requestId, accountId = account.id)
-        whenever(transactionSnapshotRepository.findByRequestId(requestId)).thenReturn(existingSnapshot)
-
-        // When
-        val result = service.postMainAccountCreationTransaction(requestId, account, amount)
-
-        // Then
-        verify(transactionSnapshotRepository, never()).save(any())
     }
 }
