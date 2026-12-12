@@ -1,11 +1,13 @@
 package com.alexdeturris.demo.banking_service.service
 
+import com.alexdeturris.demo.banking_service.config.CurrencyProperties
 import com.alexdeturris.demo.banking_service.config.GoalAccountProperties
 import com.alexdeturris.demo.banking_service.entity.AccountStatus
 import com.alexdeturris.demo.banking_service.entity.MainAccountEntity
 import com.alexdeturris.demo.banking_service.exception.ErrorCode
 import com.alexdeturris.demo.banking_service.exception.RecordDoesNotExistException
 import com.alexdeturris.demo.banking_service.exception.ValidationException
+import com.alexdeturris.demo.banking_service.model.AccountCreationRequest
 import com.alexdeturris.demo.banking_service.model.GoalAccountCreationRequest
 import com.alexdeturris.demo.banking_service.model.MainAccountCreationRequest
 import com.alexdeturris.demo.banking_service.repository.CustomerRepository
@@ -20,21 +22,43 @@ class ValidationService(
     private val mainAccountRepository: MainAccountRepository,
     private val goalAccountRepository: GoalAccountRepository,
     private val goalAccountProperties: GoalAccountProperties,
+    private val currencyProperties: CurrencyProperties,
     private val balanceService: BalanceService,
 ) {
     fun validate(request: MainAccountCreationRequest): Unit =
         with(request) {
+            validateDenominationSupported(currencyProperties.mainAccountSupported)
             validateCustomerExists(customerId)
             validateCustomerHasNoMainAccount()
         }
 
     fun validate(request: GoalAccountCreationRequest): Unit =
         with(request) {
+            validateAccountNameLength()
+            validateDenominationSupported(currencyProperties.goalAccountSupported)
             validateCustomerExists(customerId)
             validateParentMainAccountOwnership()
             validateGoalAccountLimitNotReached()
             validateSufficientFunds()
         }
+
+    private fun GoalAccountCreationRequest.validateAccountNameLength() {
+        if ((name?.length ?: 0) > MAX_ACCOUNT_NAME_LENGTH) {
+            throw ValidationException(
+                errorCode = ErrorCode.INVALID_FIELD.code,
+                message = "Account name must not exceed $MAX_ACCOUNT_NAME_LENGTH characters",
+            )
+        }
+    }
+
+    private fun AccountCreationRequest.validateDenominationSupported(supported: List<String>) {
+        if (denomination !in supported) {
+            throw ValidationException(
+                errorCode = ErrorCode.UNSUPPORTED_CURRENCY.code,
+                message = "Denomination '$denomination' is not supported; supported denominations: $supported",
+            )
+        }
+    }
 
     private fun MainAccountCreationRequest.validateCustomerHasNoMainAccount() {
         if (mainAccountRepository.existsByCustomerId(customerId)) {
@@ -81,6 +105,12 @@ class ValidationService(
 
     private fun GoalAccountCreationRequest.validateSufficientFunds() {
         val initial = initialBalance ?: return
+        if (initial.signum() < 0) {
+            throw ValidationException(
+                errorCode = ErrorCode.INVALID_INITIAL_BALANCE.code,
+                message = "Initial balance '$initial' must not be negative",
+            )
+        }
         val balance = balanceService.getMainAccountBalance(mainAccountId)
         if (balance.compareTo(initial) < 0) {
             throw ValidationException(
@@ -104,5 +134,9 @@ class ValidationService(
                 message = "Customer '$customerId' does not exist",
             )
         }
+    }
+
+    companion object {
+        private const val MAX_ACCOUNT_NAME_LENGTH = 25
     }
 }

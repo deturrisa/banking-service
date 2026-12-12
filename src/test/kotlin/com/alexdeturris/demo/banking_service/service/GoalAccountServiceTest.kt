@@ -1,5 +1,6 @@
 package com.alexdeturris.demo.banking_service.service
 
+import com.alexdeturris.demo.banking_service.config.CurrencyProperties
 import com.alexdeturris.demo.banking_service.config.GoalAccountProperties
 import com.alexdeturris.demo.banking_service.entity.AccountStatus
 import com.alexdeturris.demo.banking_service.entity.GoalAccountEntity
@@ -59,7 +60,14 @@ class GoalAccountServiceTest {
 
     private val balanceService = BalanceService(transactionSnapshotRepository)
 
-    private val validationService = ValidationService(customerRepository, mainAccountRepository, repository, goalAccountProperties, balanceService)
+    private val currencyProperties =
+        CurrencyProperties(
+            base = "PHP",
+            mainAccountSupported = listOf("PHP"),
+            goalAccountSupported = listOf("PHP", "HKD", "USD"),
+        )
+
+    private val validationService = ValidationService(customerRepository, mainAccountRepository, repository, goalAccountProperties, currencyProperties, balanceService)
 
     private val service: GoalAccountService by lazy {
         GoalAccountService(
@@ -69,6 +77,7 @@ class GoalAccountServiceTest {
             idempotentExecutor = idempotentExecutor,
             validationService = validationService,
             transactionService = transactionService,
+            currencyProperties = currencyProperties,
         )
     }
 

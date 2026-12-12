@@ -1,5 +1,6 @@
 package com.alexdeturris.demo.banking_service.service
 
+import com.alexdeturris.demo.banking_service.config.CurrencyProperties
 import com.alexdeturris.demo.banking_service.entity.GoalAccountEntity
 import com.alexdeturris.demo.banking_service.entity.OperationType
 import com.alexdeturris.demo.banking_service.model.GoalAccount
@@ -19,6 +20,7 @@ class GoalAccountService(
     private val idempotentExecutor: IdempotentExecutor,
     private val validationService: ValidationService,
     private val transactionService: TransactionService,
+    private val currencyProperties: CurrencyProperties,
 ) {
     private val logger = LoggerFactory.getLogger(this::class.java)
 
@@ -38,6 +40,11 @@ class GoalAccountService(
                         .also { logger.info("Goal account successfully persisted to db") }
                         .run(GoalAccount::from)
                         .also { account ->
+                            if (denomination != currencyProperties.base) {
+                                logger.info(
+                                    "Goal account '${account.id}' is a foreign exchange account with denomination '$denomination'",
+                                )
+                            }
                             transactionService.postGoalAccountCreationTransactions(
                                 requestId,
                                 account,

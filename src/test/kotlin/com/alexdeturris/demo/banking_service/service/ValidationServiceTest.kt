@@ -1,5 +1,6 @@
 package com.alexdeturris.demo.banking_service.service
 
+import com.alexdeturris.demo.banking_service.config.CurrencyProperties
 import com.alexdeturris.demo.banking_service.config.GoalAccountProperties
 import com.alexdeturris.demo.banking_service.entity.AccountStatus
 import com.alexdeturris.demo.banking_service.entity.TransactionType
@@ -39,11 +40,18 @@ class ValidationServiceTest {
 
     private val goalAccountProperties = GoalAccountProperties(limitPerMainAccount = 1)
 
+    private val currencyProperties =
+        CurrencyProperties(
+            base = "PHP",
+            mainAccountSupported = listOf("PHP"),
+            goalAccountSupported = listOf("PHP", "HKD", "USD"),
+        )
+
     private val transactionSnapshotRepository: TransactionSnapshotRepository = mock()
 
     private val balanceService = BalanceService(transactionSnapshotRepository)
 
-    private val service = ValidationService(customerRepository, mainAccountRepository, goalAccountRepository, goalAccountProperties, balanceService)
+    private val service = ValidationService(customerRepository, mainAccountRepository, goalAccountRepository, goalAccountProperties, currencyProperties, balanceService)
 
     @Test
     fun `Given an existing customer without a main account When main account creation request is sent Then no exception is thrown`() {
@@ -170,6 +178,24 @@ class ValidationServiceTest {
     }
 
     @Test
+    fun `Given a negative initial balance When goal account creation request is sent Then creation is rejected`() {
+        // Given
+        val request = generateGoalAccountCreationRequest(initialBalance = BigDecimal("-100"))
+        val ownedAccount = generateMainAccountEntity(generateMainAccountCreationRequest(customerId = request.customerId))
+        whenever(customerRepository.existsById(request.customerId)).thenReturn(true)
+        whenever(mainAccountRepository.findById(request.mainAccountId)).thenReturn(Optional.of(ownedAccount))
+        whenever(goalAccountRepository.countByMainAccountId(request.mainAccountId)).thenReturn(0)
+
+        // When
+        val thrown = assertThrows<ValidationException> { service.validate(request) }
+
+        // Then
+        assertThat(thrown.errorCode).isEqualTo(ErrorCode.INVALID_INITIAL_BALANCE.code)
+        assertThat(thrown.message).contains("-100")
+        verify(transactionSnapshotRepository, never()).findAllByAccountId(any())
+    }
+
+    @Test
     fun `Given sufficient funds in the parent main account When goal account creation request is sent Then no exception is thrown`() {
         // Given
         val request = generateGoalAccountCreationRequest(initialBalance = BigDecimal("500"))
@@ -187,6 +213,48 @@ class ValidationServiceTest {
 
         // When / Then
         assertDoesNotThrow { service.validate(request) }
+    }
+
+    @Test
+    fun `Given an account name exceeding 25 characters When goal account creation request is sent Then creation is rejected`() {
+        // Given
+        val request = generateGoalAccountCreationRequest(name = "a".repeat(26))
+
+        // When
+        val thrown = assertThrows<ValidationException> { service.validate(request) }
+
+        // Then
+        assertThat(thrown.errorCode).isEqualTo(ErrorCode.INVALID_FIELD.code)
+        assertThat(thrown.message).contains("25")
+        verify(customerRepository, never()).existsById(any())
+    }
+
+    @Test
+    fun `Given a denomination not supported for goal accounts When goal account creation request is sent Then creation is rejected`() {
+        // Given
+        val request = generateGoalAccountCreationRequest(denomination = "EUR")
+
+        // When
+        val thrown = assertThrows<ValidationException> { service.validate(request) }
+
+        // Then
+        assertThat(thrown.errorCode).isEqualTo(ErrorCode.UNSUPPORTED_CURRENCY.code)
+        assertThat(thrown.message).contains("EUR")
+        verify(customerRepository, never()).existsById(any())
+    }
+
+    @Test
+    fun `Given a denomination not supported for main accounts When main account creation request is sent Then creation is rejected`() {
+        // Given
+        val request = generateMainAccountCreationRequest(denomination = "USD")
+
+        // When
+        val thrown = assertThrows<ValidationException> { service.validate(request) }
+
+        // Then
+        assertThat(thrown.errorCode).isEqualTo(ErrorCode.UNSUPPORTED_CURRENCY.code)
+        assertThat(thrown.message).contains("USD")
+        verify(customerRepository, never()).existsById(any())
     }
 
     @Test

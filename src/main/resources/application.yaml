@@ -13,3 +13,7 @@ spring:
 banking:
   goal-account:
     limit-per-main-account: ${BANKING_GOAL_ACCOUNT_LIMIT_PER_MAIN_ACCOUNT:3}
+  currency:
+    base: ${BANKING_CURRENCY_BASE:PHP}
+    main-account-supported: ${BANKING_CURRENCY_MAIN_ACCOUNT_SUPPORTED:PHP}
+    goal-account-supported: ${BANKING_CURRENCY_GOAL_ACCOUNT_SUPPORTED:PHP,HKD,USD}
