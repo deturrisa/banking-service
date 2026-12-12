@@ -7,6 +7,7 @@ import com.alexdeturris.demo.banking_service.entity.OperationType
 import com.alexdeturris.demo.banking_service.entity.TransactionSnapshot
 import com.alexdeturris.demo.banking_service.entity.TransactionStatus
 import com.alexdeturris.demo.banking_service.entity.TransactionType
+import com.alexdeturris.demo.banking_service.model.GoalAccountCloseRequest
 import com.alexdeturris.demo.banking_service.model.GoalAccountCreationRequest
 import com.alexdeturris.demo.banking_service.model.MainAccount
 import com.alexdeturris.demo.banking_service.model.MainAccountCreationRequest
@@ -24,7 +25,20 @@ object TestFixtures {
     fun generateGoalAccountEntity(
         request: GoalAccountCreationRequest = generateGoalAccountCreationRequest(),
         timestamp: Instant = TIMESTAMP,
-    ) = GoalAccountEntity.from(request, timestamp)
+        status: AccountStatus = AccountStatus.ACTIVE,
+    ) = GoalAccountEntity.from(request, timestamp).also { it.status = status }
+
+    fun generateGoalAccountCloseRequest(
+        requestId: String = generateRequestId(),
+        goalAccountId: UUID = UUID.randomUUID(),
+        customerId: String = generateCustomerId(),
+        clientTimestamp: Instant = Instant.now(),
+    ) = GoalAccountCloseRequest(
+        requestId = requestId,
+        goalAccountId = goalAccountId,
+        customerId = customerId,
+        clientTimestamp = clientTimestamp,
+    )
 
     fun generateMainAccountEntity(
         request: MainAccountCreationRequest = generateMainAccountCreationRequest(),

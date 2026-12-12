@@ -12,6 +12,7 @@ import com.alexdeturris.demo.banking_service.model.GoalAccount
 import com.alexdeturris.demo.banking_service.model.GoalAccountCreationRequest
 import com.alexdeturris.demo.banking_service.repository.GoalAccountRepository
 import com.alexdeturris.demo.banking_service.util.TestFixtures
+import com.alexdeturris.demo.banking_service.util.TestFixtures.generateGoalAccountCloseRequest
 import com.alexdeturris.demo.banking_service.util.TestFixtures.generateGoalAccountCreationRequest
 import com.alexdeturris.demo.banking_service.util.TestFixtures.generateGoalAccountEntity
 import com.alexdeturris.demo.banking_service.util.TestFixtures.generateRequestId
@@ -30,6 +31,7 @@ import org.junit.jupiter.api.assertThrows
 import org.mockito.Mockito.mock
 import java.math.BigDecimal
 import java.time.Clock
+import java.util.Optional
 
 @UnitTest
 class GoalAccountServiceTest {
@@ -42,6 +44,8 @@ class GoalAccountServiceTest {
     private val validationService: ValidationService = mock()
 
     private val idempotentExecutor: IdempotentExecutor = mock()
+
+    private val balanceService: BalanceService = mock()
 
     private val currencyProperties =
         CurrencyProperties(
@@ -58,6 +62,7 @@ class GoalAccountServiceTest {
             validationService = validationService,
             transactionService = transactionService,
             currencyProperties = currencyProperties,
+            balanceService = balanceService,
         )
     }
 
@@ -192,5 +197,41 @@ class GoalAccountServiceTest {
         // Then
         assertThat(thrown).isSameAs(notFound)
         verify(repository, never()).save(any())
+    }
+
+    @Test
+    fun `Given an active goal account with a balance When the goal account is closed Then the balance is swept to the parent main account and the goal account is closed`() {
+        // Given
+        val balance = BigDecimal("5000")
+        val goalAccount = generateGoalAccountEntity()
+        val request = generateGoalAccountCloseRequest(goalAccountId = goalAccount.id)
+        whenever(repository.findById(goalAccount.id)).thenReturn(Optional.of(goalAccount))
+        whenever(balanceService.getGoalAccountBalance(goalAccount.id)).thenReturn(balance)
+        whenever(repository.save(any())).thenAnswer { invocation -> invocation.getArgument<GoalAccountEntity>(0) }
+
+        // When
+        val result = service.close(request)
+
+        // Then
+        assertThat(result.status).isEqualTo(AccountStatus.CLOSED)
+        assertThat(result.updatedAt).isEqualTo(timestamp)
+        verify(validationService).validate(request)
+        verify(transactionService).postGoalAccountCloseSweepTransactions(request.requestId, goalAccount.id, goalAccount.mainAccountId, balance)
+        verify(repository).save(goalAccount)
+    }
+
+    @Test
+    fun `Given a goal account that is already closed When the goal account is closed Then a validation error is thrown`() {
+        TODO("BIG-171: reject closing an already-closed goal account")
+    }
+
+    @Test
+    fun `Given an active goal account with a zero balance When the goal account is closed Then the goal account is closed and a zero-amount sweep is recorded`() {
+        TODO("BIG-171: zero-balance close posts a zero-amount sweep for consistency with creation")
+    }
+
+    @Test
+    fun `Given the sweep write fails When the goal account is closed Then the status change and sweep snapshots roll back atomically`() {
+        TODO("BIG-171: atomicity on failure")
     }
 }

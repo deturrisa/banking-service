@@ -36,11 +36,9 @@ class TransactionServiceTest {
         )
     }
 
-    private val timestamp = TIMESTAMP
-
     @BeforeEach
     fun setup() {
-        whenever(clock.instant()).thenReturn(timestamp)
+        whenever(clock.instant()).thenReturn(TIMESTAMP)
         whenever(transactionSnapshotRepository.save(any()))
             .thenAnswer { invocation -> invocation.getArgument<TransactionSnapshot>(0) }
         whenever(transactionSnapshotRepository.saveAll(any<List<TransactionSnapshot>>()))
@@ -66,7 +64,7 @@ class TransactionServiceTest {
                     snapshot.operationType == OperationType.CREATE_MAIN_ACCOUNT &&
                     snapshot.status == TransactionStatus.COMPLETED &&
                     snapshot.requestId == requestId &&
-                    snapshot.timestamp == timestamp
+                    snapshot.timestamp == TIMESTAMP
             },
         )
     }
@@ -89,7 +87,7 @@ class TransactionServiceTest {
                     snapshot.operationType == OperationType.CREATE_MAIN_ACCOUNT &&
                     snapshot.status == TransactionStatus.COMPLETED &&
                     snapshot.requestId == requestId &&
-                    snapshot.timestamp == timestamp
+                    snapshot.timestamp == TIMESTAMP
             },
         )
     }
@@ -127,6 +125,41 @@ class TransactionServiceTest {
     }
 
     @Test
+    fun `Given a goal account with a balance When the close sweep is posted Then a debit on the goal account and a credit on the main account are recorded as a pair`() {
+        // Given
+        val expectedRequestId = generateRequestId()
+        val goalAccountId = UUID.randomUUID()
+        val mainAccountId = UUID.randomUUID()
+        val balance = BigDecimal("5000")
+
+        // When
+        service.postGoalAccountCloseSweepTransactions(expectedRequestId, goalAccountId, mainAccountId, balance)
+
+        // Then
+        verify(transactionSnapshotRepository).saveAll(
+            argThat { snapshots: List<TransactionSnapshot> ->
+                snapshots.size == 2 &&
+                    snapshots.single { it.type == TransactionType.DEBIT }.run {
+                        accountId == goalAccountId &&
+                            amount == balance &&
+                            operationType == OperationType.CLOSE_GOAL_ACCOUNT &&
+                            status == TransactionStatus.COMPLETED &&
+                            requestId == expectedRequestId &&
+                            timestamp == TIMESTAMP
+                    } &&
+                    snapshots.single { it.type == TransactionType.CREDIT }.run {
+                        accountId == mainAccountId &&
+                            amount == balance &&
+                            operationType == OperationType.CLOSE_GOAL_ACCOUNT &&
+                            status == TransactionStatus.COMPLETED &&
+                            requestId == "$expectedRequestId-DEBIT" &&
+                            timestamp == TIMESTAMP
+                    }
+            },
+        )
+    }
+
+    @Test
     fun `Given a goal account creation request without an initial balance When goal account creation transactions are posted Then only a zero-amount credit snapshot is recorded`() {
         // Given
         val request = generateGoalAccountCreationRequest(initialBalance = null)
@@ -147,7 +180,7 @@ class TransactionServiceTest {
                             operationType == OperationType.CREATE_GOAL_ACCOUNT &&
                             status == TransactionStatus.COMPLETED &&
                             requestId == request.requestId &&
-                            timestamp == timestamp
+                            timestamp == TIMESTAMP
                     }
             },
         )

@@ -3,11 +3,13 @@ package com.alexdeturris.demo.banking_service.service
 import com.alexdeturris.demo.banking_service.config.CurrencyProperties
 import com.alexdeturris.demo.banking_service.config.GoalAccountProperties
 import com.alexdeturris.demo.banking_service.entity.AccountStatus
+import com.alexdeturris.demo.banking_service.entity.GoalAccountEntity
 import com.alexdeturris.demo.banking_service.entity.MainAccountEntity
 import com.alexdeturris.demo.banking_service.exception.ErrorCode
 import com.alexdeturris.demo.banking_service.exception.RecordDoesNotExistException
 import com.alexdeturris.demo.banking_service.exception.ValidationException
 import com.alexdeturris.demo.banking_service.model.AccountCreationRequest
+import com.alexdeturris.demo.banking_service.model.GoalAccountCloseRequest
 import com.alexdeturris.demo.banking_service.model.GoalAccountCreationRequest
 import com.alexdeturris.demo.banking_service.model.MainAccountCreationRequest
 import com.alexdeturris.demo.banking_service.repository.CustomerRepository
@@ -37,9 +39,17 @@ class ValidationService(
             validateAccountNameLength()
             validateDenominationSupported(currencyProperties.goalAccountSupported)
             validateCustomerExists(customerId)
-            validateParentMainAccountOwnership()
+            validateMainAccountOwnershipForGoalAccount()
             validateGoalAccountLimitNotReached()
             validateSufficientFunds()
+        }
+
+    fun validate(request: GoalAccountCloseRequest): Unit =
+        with(request) {
+            val goalAccount = findGoalAccount(goalAccountId)
+            validateGoalAccountOwnership(goalAccount, customerId)
+            validateGoalAccountActive(goalAccount)
+            validateMainAccountActive(goalAccount.mainAccountId)
         }
 
     private fun GoalAccountCreationRequest.validateAccountNameLength() {
@@ -69,7 +79,7 @@ class ValidationService(
         }
     }
 
-    private fun GoalAccountCreationRequest.validateParentMainAccountOwnership() {
+    private fun GoalAccountCreationRequest.validateMainAccountOwnershipForGoalAccount() {
         validateMainAccountOwnership(mainAccountId, customerId)
     }
 
@@ -87,13 +97,13 @@ class ValidationService(
         if (mainAccount.customerId != customerId) {
             throw ValidationException(
                 errorCode = ErrorCode.MAIN_ACCOUNT_INVALID_OWNERSHIP.code,
-                message = "Parent main account '${mainAccount.id}' does not belong to customer '$customerId'",
+                message = "Main account '${mainAccount.id}' does not belong to customer '$customerId'",
             )
         }
     }
 
     private fun GoalAccountCreationRequest.validateGoalAccountLimitNotReached() {
-        val currentCount = goalAccountRepository.countByMainAccountId(mainAccountId)
+        val currentCount = goalAccountRepository.countByMainAccountIdAndStatus(mainAccountId, AccountStatus.ACTIVE)
         if (currentCount >= goalAccountProperties.limitPerMainAccount) {
             throw ValidationException(
                 errorCode = ErrorCode.GOAL_ACCOUNT_LIMIT_REACHED.code,
@@ -124,8 +134,46 @@ class ValidationService(
         mainAccountRepository.findById(mainAccountId).orElse(null)
             ?: throw RecordDoesNotExistException(
                 errorCode = ErrorCode.MAIN_ACCOUNT_NOT_FOUND.code,
-                message = "Parent main account '$mainAccountId' does not exist",
+                message = "Main account '$mainAccountId' does not exist",
             )
+
+    private fun findGoalAccount(goalAccountId: UUID): GoalAccountEntity =
+        goalAccountRepository.findById(goalAccountId).orElse(null)
+            ?: throw RecordDoesNotExistException(
+                errorCode = ErrorCode.GOAL_ACCOUNT_NOT_FOUND.code,
+                message = "Goal account '$goalAccountId' does not exist",
+            )
+
+    private fun validateGoalAccountOwnership(
+        goalAccount: GoalAccountEntity,
+        customerId: String,
+    ) {
+        if (goalAccount.customerId != customerId) {
+            throw ValidationException(
+                errorCode = ErrorCode.GOAL_ACCOUNT_INVALID_OWNERSHIP.code,
+                message = "Goal account '${goalAccount.id}' does not belong to customer '$customerId'",
+            )
+        }
+    }
+
+    private fun validateGoalAccountActive(goalAccount: GoalAccountEntity) {
+        if (goalAccount.status != AccountStatus.ACTIVE) {
+            throw ValidationException(
+                errorCode = ErrorCode.GOAL_ACCOUNT_NOT_ACTIVE.code,
+                message = "Goal account '${goalAccount.id}' is not active (status: ${goalAccount.status})",
+            )
+        }
+    }
+
+    private fun validateMainAccountActive(mainAccountId: UUID) {
+        val mainAccount = findMainAccount(mainAccountId)
+        if (mainAccount.status != AccountStatus.ACTIVE) {
+            throw ValidationException(
+                errorCode = ErrorCode.MAIN_ACCOUNT_NOT_ACTIVE.code,
+                message = "Main account '${mainAccount.id}' is not active (status: ${mainAccount.status})",
+            )
+        }
+    }
 
     private fun validateCustomerExists(customerId: String) {
         if (!customerRepository.existsById(customerId)) {

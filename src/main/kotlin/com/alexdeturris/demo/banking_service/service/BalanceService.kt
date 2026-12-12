@@ -10,9 +10,13 @@ import java.util.UUID
 class BalanceService(
     private val transactionSnapshotRepository: TransactionSnapshotRepository,
 ) {
-    fun getMainAccountBalance(mainAccountId: UUID): BigDecimal =
+    fun getMainAccountBalance(mainAccountId: UUID): BigDecimal = balanceOf(mainAccountId)
+
+    fun getGoalAccountBalance(goalAccountId: UUID): BigDecimal = balanceOf(goalAccountId)
+
+    private fun balanceOf(accountId: UUID): BigDecimal =
         transactionSnapshotRepository
-            .findAllByAccountId(mainAccountId)
+            .findAllByAccountId(accountId)
             .fold(BigDecimal.ZERO) { balance, snapshot ->
                 when (snapshot.type) {
                     TransactionType.CREDIT -> balance.add(snapshot.amount)

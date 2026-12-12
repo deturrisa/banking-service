@@ -147,7 +147,7 @@ class GoalAccountCreationIntegrationTest {
             val fundedAccount = goalAccountService.create(fundedRequest)
 
             // Then
-            assertThat(goalAccountRepository.countByMainAccountId(mainAccount.id)).isEqualTo(2)
+            assertThat(goalAccountRepository.countByMainAccountIdAndStatus(mainAccount.id, AccountStatus.ACTIVE)).isEqualTo(2)
 
             val savedZeroBalance = goalAccountRepository.findByRequestId(zeroBalanceRequest.requestId)
             assertThat(savedZeroBalance).isNotNull
@@ -209,7 +209,7 @@ class GoalAccountCreationIntegrationTest {
 
             val winner = listOf(firstOutcome, secondOutcome).filterIsInstance<GoalAccountCreationOutcome.Created>().single()
             assertThat(goalAccountRepository.findByRequestId(request.requestId)).isNotNull
-            assertThat(goalAccountRepository.countByMainAccountId(mainAccount.id)).isEqualTo(1)
+            assertThat(goalAccountRepository.countByMainAccountIdAndStatus(mainAccount.id, AccountStatus.ACTIVE)).isEqualTo(1)
             assertThat(transactionSnapshotRepository.findAllByAccountId(winner.accountId))
                 .filteredOn { it.operationType == OperationType.CREATE_GOAL_ACCOUNT }
                 .hasSize(1)
@@ -220,7 +220,7 @@ class GoalAccountCreationIntegrationTest {
             // Then
             assertThat(retry).isInstanceOf(GoalAccountCreationOutcome.Created::class.java)
             assertThat((retry as GoalAccountCreationOutcome.Created).accountId).isEqualTo(winner.accountId)
-            assertThat(goalAccountRepository.countByMainAccountId(mainAccount.id)).isEqualTo(1)
+            assertThat(goalAccountRepository.countByMainAccountIdAndStatus(mainAccount.id, AccountStatus.ACTIVE)).isEqualTo(1)
         }
 
         @Test
@@ -239,7 +239,7 @@ class GoalAccountCreationIntegrationTest {
 
             // Then
             assertThat(replay.id).isEqualTo(original.id)
-            assertThat(goalAccountRepository.countByMainAccountId(mainAccount.id)).isEqualTo(1)
+            assertThat(goalAccountRepository.countByMainAccountIdAndStatus(mainAccount.id, AccountStatus.ACTIVE)).isEqualTo(1)
             assertThat(transactionSnapshotRepository.findAllByAccountId(original.id))
                 .filteredOn { it.operationType == OperationType.CREATE_GOAL_ACCOUNT }
                 .hasSize(1)
@@ -272,7 +272,7 @@ class GoalAccountCreationIntegrationTest {
             // Then
             assertThat(thrown.errorCode).isEqualTo(ErrorCode.IDEMPOTENCY_KEY_CONFLICT.code)
             assertThat(goalAccountRepository.findByRequestId(request.requestId)).isNull()
-            assertThat(goalAccountRepository.countByMainAccountId(mainAccount.id)).isZero()
+            assertThat(goalAccountRepository.countByMainAccountIdAndStatus(mainAccount.id, AccountStatus.ACTIVE)).isZero()
         }
 
         @Test
@@ -306,7 +306,7 @@ class GoalAccountCreationIntegrationTest {
             // Then
             assertThat(thrown.errorCode).isEqualTo(ErrorCode.INSUFFICIENT_FUNDS.code)
             assertThat(goalAccountRepository.findByRequestId(request.requestId)).isNull()
-            assertThat(goalAccountRepository.countByMainAccountId(mainAccount.id)).isZero()
+            assertThat(goalAccountRepository.countByMainAccountIdAndStatus(mainAccount.id, AccountStatus.ACTIVE)).isZero()
         }
 
         private fun `Create goal account in its own transaction`(

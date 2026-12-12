@@ -1,9 +1,13 @@
 package com.alexdeturris.demo.banking_service.service
 
 import com.alexdeturris.demo.banking_service.config.CurrencyProperties
+import com.alexdeturris.demo.banking_service.entity.AccountStatus
 import com.alexdeturris.demo.banking_service.entity.GoalAccountEntity
 import com.alexdeturris.demo.banking_service.entity.OperationType
+import com.alexdeturris.demo.banking_service.exception.ErrorCode
+import com.alexdeturris.demo.banking_service.exception.RecordDoesNotExistException
 import com.alexdeturris.demo.banking_service.model.GoalAccount
+import com.alexdeturris.demo.banking_service.model.GoalAccountCloseRequest
 import com.alexdeturris.demo.banking_service.model.GoalAccountCreationRequest
 import com.alexdeturris.demo.banking_service.repository.GoalAccountRepository
 import org.slf4j.LoggerFactory
@@ -19,6 +23,7 @@ class GoalAccountService(
     private val validationService: ValidationService,
     private val transactionService: TransactionService,
     private val currencyProperties: CurrencyProperties,
+    private val balanceService: BalanceService,
 ) {
     private val logger = LoggerFactory.getLogger(this::class.java)
 
@@ -39,16 +44,52 @@ class GoalAccountService(
                         .run(GoalAccount::from)
                         .also { account ->
                             mimicFxExchangeForFxGoalAccount()
-                            transactionService.postGoalAccountCreationTransactions(
-                                requestId,
-                                account,
-                                mainAccountId,
-                                initialBalance,
-                            )
+                            postGoalAccountCreationTransactions(account)
                         }
                 },
             )
         }
+
+    @Transactional
+    fun close(request: GoalAccountCloseRequest): GoalAccount =
+        with(request) {
+            logger.info("Goal account close requested at: $clientTimestamp")
+            idempotentExecutor.execute(
+                requestId = requestId,
+                operationType = OperationType.CLOSE_GOAL_ACCOUNT,
+                findCompleted = { findClosedGoalAccountByRequestId() },
+                action = {
+                    validateRequest()
+                    findGoalAccount(goalAccountId)
+                        .run {
+                            postGoalAccountCloseSweepTransactions(this)
+                            repository.save(
+                                apply {
+                                    status = AccountStatus.CLOSED
+                                    updatedAt = clock.instant()
+                                },
+                            )
+                            logger.info("Goal account successfully closed")
+                            GoalAccount.from(this)
+                        }
+                },
+            )
+        }
+
+    private fun GoalAccountCloseRequest.validateRequest() = validationService.validate(this)
+
+    private fun GoalAccountCloseRequest.findClosedGoalAccountByRequestId(): GoalAccount? =
+        repository.findByRequestId(requestId)?.let { existing ->
+            logger.warn("Duplicate requestId: $requestId, returning original result")
+            GoalAccount.from(existing)
+        }
+
+    private fun findGoalAccount(goalAccountId: java.util.UUID) =
+        repository.findById(goalAccountId).orElse(null)
+            ?: throw RecordDoesNotExistException(
+                errorCode = ErrorCode.GOAL_ACCOUNT_NOT_FOUND.code,
+                message = "Goal account '$goalAccountId' does not exist",
+            )
 
     private fun GoalAccountCreationRequest.validateRequest() = validationService.validate(this)
 
@@ -64,5 +105,24 @@ class GoalAccountService(
                 "Customer requested FX Goal Account, requesting FX Quote for denomination: '$denomination'",
             )
         }
+    }
+
+    private fun GoalAccountCloseRequest.postGoalAccountCloseSweepTransactions(goalAccount: GoalAccountEntity) {
+        val balance = balanceService.getGoalAccountBalance(goalAccountId)
+        transactionService.postGoalAccountCloseSweepTransactions(
+            requestId,
+            goalAccountId,
+            goalAccount.mainAccountId,
+            balance,
+        )
+    }
+
+    private fun GoalAccountCreationRequest.postGoalAccountCreationTransactions(account: GoalAccount) {
+        transactionService.postGoalAccountCreationTransactions(
+            requestId,
+            account,
+            mainAccountId,
+            initialBalance,
+        )
     }
 }

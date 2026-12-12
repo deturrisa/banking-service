@@ -76,4 +76,37 @@ class TransactionService(
             }
         transactionSnapshotRepository.saveAll(listOfNotNull(credit, debit))
     }
+
+    fun postGoalAccountCloseSweepTransactions(
+        requestId: String,
+        goalAccountId: UUID,
+        mainAccountId: UUID,
+        amount: BigDecimal,
+    ) {
+        logger.info("Posting transactions for operation ${OperationType.CLOSE_GOAL_ACCOUNT} with requestId: $requestId")
+        transactionSnapshotRepository.saveAll(
+            listOf(
+                TransactionSnapshot(
+                    id = UUID.randomUUID(),
+                    type = TransactionType.DEBIT,
+                    accountId = goalAccountId,
+                    amount = amount,
+                    operationType = OperationType.CLOSE_GOAL_ACCOUNT,
+                    status = TransactionStatus.COMPLETED,
+                    requestId = requestId,
+                    timestamp = clock.instant(),
+                ),
+                TransactionSnapshot(
+                    id = UUID.randomUUID(),
+                    type = TransactionType.CREDIT,
+                    accountId = mainAccountId,
+                    amount = amount,
+                    operationType = OperationType.CLOSE_GOAL_ACCOUNT,
+                    status = TransactionStatus.COMPLETED,
+                    requestId = "$requestId-DEBIT",
+                    timestamp = clock.instant(),
+                ),
+            ),
+        )
+    }
 }

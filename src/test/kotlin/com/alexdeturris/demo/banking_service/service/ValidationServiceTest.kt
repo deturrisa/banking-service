@@ -98,7 +98,7 @@ class ValidationServiceTest {
         val ownedAccount = generateMainAccountEntity(generateMainAccountCreationRequest(customerId = request.customerId))
         whenever(customerRepository.existsById(request.customerId)).thenReturn(true)
         whenever(mainAccountRepository.findById(request.mainAccountId)).thenReturn(Optional.of(ownedAccount))
-        whenever(goalAccountRepository.countByMainAccountId(request.mainAccountId)).thenReturn(0)
+        whenever(goalAccountRepository.countByMainAccountIdAndStatus(request.mainAccountId, AccountStatus.ACTIVE)).thenReturn(0)
 
         // When / Then
         assertDoesNotThrow { service.validate(request) }
@@ -142,7 +142,7 @@ class ValidationServiceTest {
         val ownedAccount = generateMainAccountEntity(generateMainAccountCreationRequest(customerId = request.customerId))
         whenever(customerRepository.existsById(request.customerId)).thenReturn(true)
         whenever(mainAccountRepository.findById(request.mainAccountId)).thenReturn(Optional.of(ownedAccount))
-        whenever(goalAccountRepository.countByMainAccountId(request.mainAccountId)).thenReturn(1)
+        whenever(goalAccountRepository.countByMainAccountIdAndStatus(request.mainAccountId, AccountStatus.ACTIVE)).thenReturn(1)
 
         // When
         val thrown = assertThrows<ValidationException> { service.validate(request) }
@@ -159,7 +159,7 @@ class ValidationServiceTest {
         val ownedAccount = generateMainAccountEntity(generateMainAccountCreationRequest(customerId = request.customerId))
         whenever(customerRepository.existsById(request.customerId)).thenReturn(true)
         whenever(mainAccountRepository.findById(request.mainAccountId)).thenReturn(Optional.of(ownedAccount))
-        whenever(goalAccountRepository.countByMainAccountId(request.mainAccountId)).thenReturn(0)
+        whenever(goalAccountRepository.countByMainAccountIdAndStatus(request.mainAccountId, AccountStatus.ACTIVE)).thenReturn(0)
         whenever(balanceService.getMainAccountBalance(request.mainAccountId)).thenReturn(BigDecimal("500"))
 
         // When
@@ -177,7 +177,7 @@ class ValidationServiceTest {
         val ownedAccount = generateMainAccountEntity(generateMainAccountCreationRequest(customerId = request.customerId))
         whenever(customerRepository.existsById(request.customerId)).thenReturn(true)
         whenever(mainAccountRepository.findById(request.mainAccountId)).thenReturn(Optional.of(ownedAccount))
-        whenever(goalAccountRepository.countByMainAccountId(request.mainAccountId)).thenReturn(0)
+        whenever(goalAccountRepository.countByMainAccountIdAndStatus(request.mainAccountId, AccountStatus.ACTIVE)).thenReturn(0)
 
         // When
         val thrown = assertThrows<ValidationException> { service.validate(request) }
@@ -195,7 +195,7 @@ class ValidationServiceTest {
         val ownedAccount = generateMainAccountEntity(generateMainAccountCreationRequest(customerId = request.customerId))
         whenever(customerRepository.existsById(request.customerId)).thenReturn(true)
         whenever(mainAccountRepository.findById(request.mainAccountId)).thenReturn(Optional.of(ownedAccount))
-        whenever(goalAccountRepository.countByMainAccountId(request.mainAccountId)).thenReturn(0)
+        whenever(goalAccountRepository.countByMainAccountIdAndStatus(request.mainAccountId, AccountStatus.ACTIVE)).thenReturn(0)
         whenever(balanceService.getMainAccountBalance(request.mainAccountId)).thenReturn(BigDecimal("500"))
 
         // When / Then

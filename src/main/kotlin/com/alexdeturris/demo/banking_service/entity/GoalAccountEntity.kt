@@ -25,7 +25,7 @@ class GoalAccountEntity(
     val mainAccountId: UUID,
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false, length = 16)
-    val status: AccountStatus,
+    var status: AccountStatus,
     @Column(name = "denomination", nullable = false, length = 3)
     val denomination: String,
     @Column(name = "request_id", nullable = false, length = 64, updatable = false)
