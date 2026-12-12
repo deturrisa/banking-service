@@ -140,7 +140,7 @@ class GoalAccountServiceTest {
         // Given
         val request = generateGoalAccountCreationRequest(initialBalance = BigDecimal("10000.00"))
         arrangeMainAccount(request)
-        stubMainAccountBalance(request.mainAccountId, BigDecimal("20000.00"))
+        arrangeMainAccountBalance(request.mainAccountId, BigDecimal("20000.00"))
         whenever(repository.save(any()))
             .thenAnswer { invocation -> invocation.getArgument<GoalAccountEntity>(0) }
 
@@ -164,7 +164,7 @@ class GoalAccountServiceTest {
         // Given
         val request = generateGoalAccountCreationRequest(initialBalance = BigDecimal("10000.00"))
         arrangeMainAccount(request)
-        stubMainAccountBalance(request.mainAccountId, BigDecimal("10000.00"))
+        arrangeMainAccountBalance(request.mainAccountId, BigDecimal("10000.00"))
         whenever(repository.save(any()))
             .thenAnswer { invocation -> invocation.getArgument<GoalAccountEntity>(0) }
 
@@ -253,7 +253,7 @@ class GoalAccountServiceTest {
             .thenReturn(Optional.of(generateMainAccountEntity(generateMainAccountCreationRequest(customerId = request.customerId))))
     }
 
-    private fun stubMainAccountBalance(
+    private fun arrangeMainAccountBalance(
         mainAccountId: UUID,
         balance: BigDecimal,
     ) {

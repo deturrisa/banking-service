@@ -4,8 +4,11 @@ import com.alexdeturris.demo.banking_service.entity.OperationType
 import com.alexdeturris.demo.banking_service.entity.TransactionSnapshot
 import com.alexdeturris.demo.banking_service.entity.TransactionStatus
 import com.alexdeturris.demo.banking_service.entity.TransactionType
+import com.alexdeturris.demo.banking_service.model.GoalAccount
 import com.alexdeturris.demo.banking_service.repository.TransactionSnapshotRepository
 import com.alexdeturris.demo.banking_service.util.TestFixtures.TIMESTAMP
+import com.alexdeturris.demo.banking_service.util.TestFixtures.generateGoalAccountCreationRequest
+import com.alexdeturris.demo.banking_service.util.TestFixtures.generateGoalAccountEntity
 import com.alexdeturris.demo.banking_service.util.TestFixtures.generateMainAccount
 import com.alexdeturris.demo.banking_service.util.TestFixtures.generateRequestId
 import com.alexdeturris.demo.banking_service.util.UnitTest
@@ -18,6 +21,7 @@ import org.mockito.Mockito.argThat
 import org.mockito.Mockito.mock
 import java.math.BigDecimal
 import java.time.Clock
+import java.util.UUID
 
 @UnitTest
 class TransactionServiceTest {
@@ -39,6 +43,8 @@ class TransactionServiceTest {
         whenever(clock.instant()).thenReturn(timestamp)
         whenever(transactionSnapshotRepository.save(any()))
             .thenAnswer { invocation -> invocation.getArgument<TransactionSnapshot>(0) }
+        whenever(transactionSnapshotRepository.saveAll(any<List<TransactionSnapshot>>()))
+            .thenAnswer { invocation -> invocation.getArgument<List<TransactionSnapshot>>(0) }
     }
 
     @Test
@@ -84,6 +90,65 @@ class TransactionServiceTest {
                     snapshot.status == TransactionStatus.COMPLETED &&
                     snapshot.requestId == requestId &&
                     snapshot.timestamp == timestamp
+            },
+        )
+    }
+
+    @Test
+    fun `Given a goal account creation request with an initial balance When goal account creation transactions are posted Then credit and debit snapshots are recorded as a pair`() {
+        // Given
+        val request = generateGoalAccountCreationRequest(initialBalance = BigDecimal("10000.00"))
+        val account = GoalAccount.from(generateGoalAccountEntity(request))
+        val mainAccountId = UUID.randomUUID()
+
+        // When
+        service.postGoalAccountCreationTransactions(request.requestId, account, mainAccountId, request.initialBalance)
+
+        // Then
+        verify(transactionSnapshotRepository).saveAll(
+            argThat { snapshots: List<TransactionSnapshot> ->
+                snapshots.size == 2 &&
+                    snapshots.single { it.type == TransactionType.CREDIT }.run {
+                        accountId == account.id &&
+                            amount == BigDecimal("10000.00") &&
+                            operationType == OperationType.CREATE_GOAL_ACCOUNT &&
+                            status == TransactionStatus.COMPLETED &&
+                            requestId == "${request.requestId}-CREDIT"
+                    } &&
+                    snapshots.single { it.type == TransactionType.DEBIT }.run {
+                        accountId == mainAccountId &&
+                            amount == BigDecimal("10000.00") &&
+                            operationType == OperationType.CREATE_GOAL_ACCOUNT &&
+                            status == TransactionStatus.COMPLETED &&
+                            requestId == "${request.requestId}-DEBIT"
+                    }
+            },
+        )
+    }
+
+    @Test
+    fun `Given a goal account creation request without an initial balance When goal account creation transactions are posted Then only a zero-amount credit snapshot is recorded`() {
+        // Given
+        val request = generateGoalAccountCreationRequest(initialBalance = null)
+        val account = GoalAccount.from(generateGoalAccountEntity(request))
+        val mainAccountId = UUID.randomUUID()
+
+        // When
+        service.postGoalAccountCreationTransactions(request.requestId, account, mainAccountId, request.initialBalance)
+
+        // Then
+        verify(transactionSnapshotRepository).saveAll(
+            argThat { snapshots: List<TransactionSnapshot> ->
+                snapshots.size == 1 &&
+                    snapshots.single().run {
+                        type == TransactionType.CREDIT &&
+                            accountId == account.id &&
+                            amount == BigDecimal.ZERO &&
+                            operationType == OperationType.CREATE_GOAL_ACCOUNT &&
+                            status == TransactionStatus.COMPLETED &&
+                            requestId == "${request.requestId}-CREDIT" &&
+                            timestamp == timestamp
+                    }
             },
         )
     }
