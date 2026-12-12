@@ -15,24 +15,32 @@ import java.util.UUID
 class TransactionService(
     private val clock: Clock,
     private val transactionSnapshotRepository: TransactionSnapshotRepository,
+    private val idempotentExecutor: IdempotentExecutor,
 ) {
     fun postMainAccountCreationTransaction(
         requestId: String,
         account: MainAccount,
         amount: BigDecimal?,
-    ): Unit =
-        with(account) {
-            transactionSnapshotRepository.save(
-                TransactionSnapshot(
-                    id = UUID.randomUUID(),
-                    type = TransactionType.CREDIT,
-                    accountId = id,
-                    amount = amount ?: BigDecimal.ZERO,
-                    operationType = OperationType.CREATE_MAIN_ACCOUNT,
-                    status = TransactionStatus.COMPLETED,
-                    requestId = requestId,
-                    timestamp = clock.instant(),
-                ),
-            )
-        }
+    ): TransactionSnapshot? =
+        idempotentExecutor.execute(
+            requestId = requestId,
+            operationType = OperationType.CREATE_MAIN_ACCOUNT,
+            findCompleted = { transactionSnapshotRepository.findByRequestId(requestId) },
+            action = {
+                with(account) {
+                    transactionSnapshotRepository.save(
+                        TransactionSnapshot(
+                            id = UUID.randomUUID(),
+                            type = TransactionType.CREDIT,
+                            accountId = id,
+                            amount = amount ?: BigDecimal.ZERO,
+                            operationType = OperationType.CREATE_MAIN_ACCOUNT,
+                            status = TransactionStatus.COMPLETED,
+                            requestId = requestId,
+                            timestamp = clock.instant(),
+                        ),
+                    )
+                }
+            },
+        )
 }

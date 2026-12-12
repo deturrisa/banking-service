@@ -9,8 +9,10 @@ import com.alexdeturris.demo.banking_service.model.MainAccount
 import com.alexdeturris.demo.banking_service.repository.TransactionSnapshotRepository
 import com.alexdeturris.demo.banking_service.util.UnitTest
 import com.nhaarman.mockitokotlin2.any
+import com.nhaarman.mockitokotlin2.never
 import com.nhaarman.mockitokotlin2.verify
 import com.nhaarman.mockitokotlin2.whenever
+import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.mockito.Mockito.argThat
@@ -26,10 +28,13 @@ class TransactionServiceTest {
 
     private val transactionSnapshotRepository: TransactionSnapshotRepository = mock()
 
+    private val idempotentExecutor = IdempotentExecutor(transactionSnapshotRepository)
+
     private val service: TransactionService by lazy {
         TransactionService(
             clock = clock,
             transactionSnapshotRepository = transactionSnapshotRepository,
+            idempotentExecutor = idempotentExecutor,
         )
     }
 
@@ -93,11 +98,38 @@ class TransactionServiceTest {
 
     @Test
     fun `Given a requestId already used for account creation When transaction is posted again Then the existing snapshot is returned without recording a new one`() {
+        // Given
+        val requestId = UUID.randomUUID().toString()
+        val account = mainAccount()
+        val amount = BigDecimal("10000")
+        val existingSnapshot = existingSnapshot(requestId, account)
+        whenever(transactionSnapshotRepository.findByRequestId(requestId)).thenReturn(existingSnapshot)
+
+        // When
+        val result = service.postMainAccountCreationTransaction(requestId, account, amount)
+
+        // Then
+        assertThat(result).isSameAs(existingSnapshot)
+        verify(transactionSnapshotRepository, never()).save(any())
     }
 
     @Test
     fun `Given the snapshot write fails When transaction is posted Then the failure propagates to the caller`() {
     }
+
+    private fun existingSnapshot(
+        requestId: String,
+        account: MainAccount,
+    ) = TransactionSnapshot(
+        id = UUID.randomUUID(),
+        type = TransactionType.CREDIT,
+        accountId = account.id,
+        amount = BigDecimal("10000"),
+        operationType = OperationType.CREATE_MAIN_ACCOUNT,
+        status = TransactionStatus.COMPLETED,
+        requestId = requestId,
+        timestamp = timestamp,
+    )
 
     private fun mainAccount() =
         MainAccount(
