@@ -58,7 +58,7 @@ class TransactionService(
                 amount = amount ?: BigDecimal.ZERO,
                 operationType = OperationType.CREATE_GOAL_ACCOUNT,
                 status = TransactionStatus.COMPLETED,
-                requestId = "$requestId-CREDIT",
+                requestId = requestId,
                 timestamp = clock.instant(),
             )
         val debit =
