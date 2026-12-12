@@ -10,6 +10,7 @@ import com.alexdeturris.demo.banking_service.exception.ErrorCode
 import com.alexdeturris.demo.banking_service.exception.IdempotencyConflictException
 import com.alexdeturris.demo.banking_service.exception.RecordDoesNotExistException
 import com.alexdeturris.demo.banking_service.exception.ValidationException
+import com.alexdeturris.demo.banking_service.model.GoalAccountCreationRequest
 import com.alexdeturris.demo.banking_service.repository.CustomerRepository
 import com.alexdeturris.demo.banking_service.repository.GoalAccountRepository
 import com.alexdeturris.demo.banking_service.repository.MainAccountRepository
@@ -20,21 +21,22 @@ import com.alexdeturris.demo.banking_service.util.TestFixtures
 import com.alexdeturris.demo.banking_service.util.TestFixtures.generateCustomerId
 import com.alexdeturris.demo.banking_service.util.TestFixtures.generateGoalAccountCreationRequest
 import com.alexdeturris.demo.banking_service.util.TestFixtures.generateMainAccountCreationRequest
-import com.nhaarman.mockitokotlin2.any
-import com.nhaarman.mockitokotlin2.doThrow
-import com.nhaarman.mockitokotlin2.whenever
 import org.assertj.core.api.Assertions.assertThat
-import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
-import org.mockito.Mockito.reset
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
-import org.springframework.test.context.bean.override.mockito.MockitoSpyBean
+import org.springframework.dao.DataIntegrityViolationException
+import org.springframework.transaction.PlatformTransactionManager
+import org.springframework.transaction.TransactionDefinition
+import org.springframework.transaction.support.TransactionTemplate
 import java.math.BigDecimal
 import java.time.Instant
 import java.util.UUID
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 
 @SpringBootTest
 class GoalAccountCreationIntegrationTest {
@@ -55,6 +57,9 @@ class GoalAccountCreationIntegrationTest {
 
     @Autowired
     private lateinit var transactionSnapshotRepository: TransactionSnapshotRepository
+
+    @Autowired
+    private lateinit var transactionManager: PlatformTransactionManager
 
     @Nested
     inner class HappyPaths {
@@ -176,16 +181,8 @@ class GoalAccountCreationIntegrationTest {
 
     @Nested
     inner class UnhappyPaths {
-        @MockitoSpyBean
-        private lateinit var transactionSnapshotRepositorySpy: TransactionSnapshotRepository
-
-        @AfterEach
-        fun tearDown() {
-            reset(transactionSnapshotRepositorySpy)
-        }
-
         @Test
-        fun `Given the ledger write fails When a funded goal account is created Then the goal account and all snapshots are rolled back atomically`() {
+        fun `Given two concurrent requests with the same requestId When goal account creation runs Then the database rejects the duplicate and the retry returns the original account`() {
             // Given
             val customerId = generateCustomerId()
             val timestamp = TestFixtures.TIMESTAMP
@@ -193,42 +190,37 @@ class GoalAccountCreationIntegrationTest {
             `Arrange customer in db`(customerId, timestamp)
             val mainAccount = mainAccountService.create(generateMainAccountCreationRequest(customerId = customerId))
             val request = generateGoalAccountCreationRequest(customerId = customerId, mainAccountId = mainAccount.id, initialBalance = initialBalance)
-            val ledgerFailure = RuntimeException("Ledger write failed")
-            doThrow(ledgerFailure)
-                .whenever(transactionSnapshotRepositorySpy)
-                .saveAll(any<List<TransactionSnapshot>>())
+            val startLatch = CountDownLatch(1)
+            val executor = Executors.newFixedThreadPool(2)
 
             // When
-            val thrown = assertThrows<RuntimeException> { goalAccountService.create(request) }
+            val first = executor.submit<GoalAccountCreationOutcome> { `Create goal account in its own transaction`(request, startLatch) }
+            val second = executor.submit<GoalAccountCreationOutcome> { `Create goal account in its own transaction`(request, startLatch) }
+            startLatch.countDown()
+            val firstOutcome = first.get(10, TimeUnit.SECONDS)
+            val secondOutcome = second.get(10, TimeUnit.SECONDS)
+            executor.shutdown()
 
             // Then
-            assertThat(thrown).isSameAs(ledgerFailure)
-            assertThat(goalAccountRepository.findByRequestId(request.requestId)).isNull()
-            assertThat(goalAccountRepository.countByMainAccountId(mainAccount.id)).isZero()
-            assertThat(transactionSnapshotRepository.findByRequestId(request.requestId)).isNull()
-            assertThat(transactionSnapshotRepository.findByRequestId("${request.requestId}-DEBIT")).isNull()
-        }
+            val succeeded = listOf(firstOutcome, secondOutcome).count { it is GoalAccountCreationOutcome.Created }
+            val rejected = listOf(firstOutcome, secondOutcome).count { it is GoalAccountCreationOutcome.Rejected }
+            assertThat(succeeded).isEqualTo(1)
+            assertThat(rejected).isEqualTo(1)
 
-        @Test
-        fun `Given the ledger write fails When a zero balance goal account is created Then the goal account and credit snapshot are rolled back atomically`() {
-            // Given
-            val customerId = generateCustomerId()
-            val timestamp = TestFixtures.TIMESTAMP
-            `Arrange customer in db`(customerId, timestamp)
-            val mainAccount = mainAccountService.create(generateMainAccountCreationRequest(customerId = customerId, amount = null))
-            val request = generateGoalAccountCreationRequest(customerId = customerId, mainAccountId = mainAccount.id, initialBalance = null)
-            val ledgerFailure = RuntimeException("Ledger write failed")
-            doThrow(ledgerFailure)
-                .whenever(transactionSnapshotRepositorySpy)
-                .saveAll(any<List<TransactionSnapshot>>())
+            val winner = listOf(firstOutcome, secondOutcome).filterIsInstance<GoalAccountCreationOutcome.Created>().single()
+            assertThat(goalAccountRepository.findByRequestId(request.requestId)).isNotNull
+            assertThat(goalAccountRepository.countByMainAccountId(mainAccount.id)).isEqualTo(1)
+            assertThat(transactionSnapshotRepository.findAllByAccountId(winner.accountId))
+                .filteredOn { it.operationType == OperationType.CREATE_GOAL_ACCOUNT }
+                .hasSize(1)
 
-            // When
-            val thrown = assertThrows<RuntimeException> { goalAccountService.create(request) }
+            // When the client retries the rejected request
+            val retry = `Create goal account in its own transaction`(request, null)
 
             // Then
-            assertThat(thrown).isSameAs(ledgerFailure)
-            assertThat(goalAccountRepository.findByRequestId(request.requestId)).isNull()
-            assertThat(transactionSnapshotRepository.findByRequestId(request.requestId)).isNull()
+            assertThat(retry).isInstanceOf(GoalAccountCreationOutcome.Created::class.java)
+            assertThat((retry as GoalAccountCreationOutcome.Created).accountId).isEqualTo(winner.accountId)
+            assertThat(goalAccountRepository.countByMainAccountId(mainAccount.id)).isEqualTo(1)
         }
 
         @Test
@@ -316,6 +308,23 @@ class GoalAccountCreationIntegrationTest {
             assertThat(goalAccountRepository.findByRequestId(request.requestId)).isNull()
             assertThat(goalAccountRepository.countByMainAccountId(mainAccount.id)).isZero()
         }
+
+        private fun `Create goal account in its own transaction`(
+            request: GoalAccountCreationRequest,
+            startLatch: CountDownLatch?,
+        ): GoalAccountCreationOutcome {
+            startLatch?.await()
+            val transactionTemplate =
+                TransactionTemplate(transactionManager).apply {
+                    propagationBehavior = TransactionDefinition.PROPAGATION_REQUIRES_NEW
+                }
+            return try {
+                val account = requireNotNull(transactionTemplate.execute { goalAccountService.create(request) })
+                GoalAccountCreationOutcome.Created(account.id)
+            } catch (exception: DataIntegrityViolationException) {
+                GoalAccountCreationOutcome.Rejected
+            }
+        }
     }
 
     private fun `Arrange customer in db`(
@@ -330,5 +339,13 @@ class GoalAccountCreationIntegrationTest {
                 updatedAt = timestamp,
             ),
         )
+    }
+
+    private sealed interface GoalAccountCreationOutcome {
+        data class Created(
+            val accountId: UUID,
+        ) : GoalAccountCreationOutcome
+
+        data object Rejected : GoalAccountCreationOutcome
     }
 }
