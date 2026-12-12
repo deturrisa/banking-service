@@ -1,6 +1,7 @@
 package com.alexdeturris.demo.banking_service.util
 
 import com.alexdeturris.demo.banking_service.entity.AccountStatus
+import com.alexdeturris.demo.banking_service.entity.GoalAccountEntity
 import com.alexdeturris.demo.banking_service.entity.MainAccountEntity
 import com.alexdeturris.demo.banking_service.entity.OperationType
 import com.alexdeturris.demo.banking_service.entity.TransactionSnapshot
@@ -19,6 +20,11 @@ object TestFixtures {
     fun generateCustomerId(): String = (1..10).map { ('0'..'9').random() }.joinToString("")
 
     fun generateRequestId(): String = UUID.randomUUID().toString()
+
+    fun generateGoalAccountEntity(
+        request: GoalAccountCreationRequest = generateGoalAccountCreationRequest(),
+        timestamp: Instant = TIMESTAMP,
+    ) = GoalAccountEntity.from(request, timestamp)
 
     fun generateMainAccountEntity(
         request: MainAccountCreationRequest = generateMainAccountCreationRequest(),
