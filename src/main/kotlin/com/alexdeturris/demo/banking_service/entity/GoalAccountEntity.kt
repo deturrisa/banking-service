@@ -1,5 +1,6 @@
 package com.alexdeturris.demo.banking_service.entity
 
+import com.alexdeturris.demo.banking_service.model.GoalAccountCreationRequest
 import jakarta.persistence.Column
 import jakarta.persistence.Entity
 import jakarta.persistence.EnumType
@@ -31,4 +32,22 @@ class GoalAccountEntity(
     val createdAt: Instant,
     @Column(name = "updated_at", nullable = false, updatable = false)
     var updatedAt: Instant,
-)
+) {
+    companion object {
+        fun from(
+            request: GoalAccountCreationRequest,
+            timestamp: Instant,
+        ) = with(request) {
+            GoalAccountEntity(
+                id = UUID.randomUUID(),
+                customerId = customerId,
+                name = name,
+                mainAccountId = mainAccountId,
+                status = AccountStatus.ACTIVE,
+                denomination = denomination,
+                createdAt = timestamp,
+                updatedAt = timestamp,
+            )
+        }
+    }
+}

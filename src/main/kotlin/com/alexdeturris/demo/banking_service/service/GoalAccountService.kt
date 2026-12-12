@@ -1,0 +1,50 @@
+package com.alexdeturris.demo.banking_service.service
+
+import com.alexdeturris.demo.banking_service.entity.GoalAccountEntity
+import com.alexdeturris.demo.banking_service.entity.OperationType
+import com.alexdeturris.demo.banking_service.model.GoalAccount
+import com.alexdeturris.demo.banking_service.model.GoalAccountCreationRequest
+import com.alexdeturris.demo.banking_service.repository.GoalAccountRepository
+import com.alexdeturris.demo.banking_service.repository.TransactionSnapshotRepository
+import org.slf4j.LoggerFactory
+import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Transactional
+import java.time.Clock
+
+@Service
+class GoalAccountService(
+    private val clock: Clock,
+    private val repository: GoalAccountRepository,
+    private val transactionSnapshotRepository: TransactionSnapshotRepository,
+    private val idempotentExecutor: IdempotentExecutor,
+    private val validationService: ValidationService,
+) {
+    private val logger = LoggerFactory.getLogger(this::class.java)
+
+    @Transactional
+    fun create(request: GoalAccountCreationRequest): GoalAccount =
+        with(request) {
+            logger.info("Goal account creation requested at: $clientTimestamp")
+            validateRequest()
+            idempotentExecutor.execute(
+                requestId = requestId,
+                operationType = OperationType.CREATE_GOAL_ACCOUNT,
+                findCompleted = { findGoalAccountByRequestId() },
+                action = {
+                    GoalAccountEntity
+                        .from(request, clock.instant())
+                        .run(repository::save)
+                        .also { logger.info("Goal account successfully persisted to db") }
+                        .run(GoalAccount::from)
+                },
+            )
+        }
+
+    private fun GoalAccountCreationRequest.validateRequest() = validationService.validate(this)
+
+    private fun GoalAccountCreationRequest.findGoalAccountByRequestId(): GoalAccount? =
+        transactionSnapshotRepository
+            .findByRequestId(requestId)
+            ?.let { snapshot -> repository.findById(snapshot.accountId).orElse(null) }
+            ?.let(GoalAccount::from)
+}

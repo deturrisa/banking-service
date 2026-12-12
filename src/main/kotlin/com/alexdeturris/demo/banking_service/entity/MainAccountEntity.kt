@@ -44,7 +44,7 @@ class MainAccountEntity(
             MainAccountEntity(
                 id = UUID.randomUUID(),
                 customerId = customerId,
-                accountNumber = UUID.randomUUID().toString(),
+                accountNumber = UUID.randomUUID().toString().replace("-", ""),
                 status = AccountStatus.ACTIVE,
                 denomination = denomination,
                 requestId = requestId,

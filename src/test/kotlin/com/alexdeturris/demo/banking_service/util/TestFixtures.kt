@@ -6,6 +6,7 @@ import com.alexdeturris.demo.banking_service.entity.OperationType
 import com.alexdeturris.demo.banking_service.entity.TransactionSnapshot
 import com.alexdeturris.demo.banking_service.entity.TransactionStatus
 import com.alexdeturris.demo.banking_service.entity.TransactionType
+import com.alexdeturris.demo.banking_service.model.GoalAccountCreationRequest
 import com.alexdeturris.demo.banking_service.model.MainAccount
 import com.alexdeturris.demo.banking_service.model.MainAccountCreationRequest
 import java.math.BigDecimal
@@ -74,5 +75,23 @@ object TestFixtures {
         status = status,
         requestId = requestId,
         timestamp = timestamp,
+    )
+
+    fun generateGoalAccountCreationRequest(
+        requestId: String = generateRequestId(),
+        customerId: String = generateCustomerId(),
+        mainAccountId: UUID = UUID.randomUUID(),
+        name: String? = null,
+        denomination: String = "PHP",
+        initialBalance: BigDecimal? = null,
+        clientTimestamp: Instant = Instant.now(),
+    ) = GoalAccountCreationRequest(
+        requestId = requestId,
+        customerId = customerId,
+        mainAccountId = mainAccountId,
+        name = name,
+        denomination = denomination,
+        initialBalance = initialBalance,
+        clientTimestamp = clientTimestamp,
     )
 }
