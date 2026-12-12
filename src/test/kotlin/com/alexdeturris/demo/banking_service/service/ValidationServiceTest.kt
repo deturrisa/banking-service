@@ -10,6 +10,7 @@ import com.alexdeturris.demo.banking_service.repository.CustomerRepository
 import com.alexdeturris.demo.banking_service.repository.GoalAccountRepository
 import com.alexdeturris.demo.banking_service.repository.MainAccountRepository
 import com.alexdeturris.demo.banking_service.util.TestFixtures.generateCustomerId
+import com.alexdeturris.demo.banking_service.util.TestFixtures.generateDepositRequest
 import com.alexdeturris.demo.banking_service.util.TestFixtures.generateGoalAccountCloseRequest
 import com.alexdeturris.demo.banking_service.util.TestFixtures.generateGoalAccountCreationRequest
 import com.alexdeturris.demo.banking_service.util.TestFixtures.generateGoalAccountEntity
@@ -282,5 +283,95 @@ class ValidationServiceTest {
 
         // Then
         assertThat(thrown.errorCode).isEqualTo(ErrorCode.GOAL_ACCOUNT_NOT_ACTIVE.code)
+    }
+
+    @Test
+    fun `Given a main account that does not exist When deposit request is sent Then record not found error is thrown`() {
+        // Given
+        val request = generateDepositRequest()
+        whenever(mainAccountRepository.findById(request.accountId)).thenReturn(Optional.empty())
+
+        // When
+        val thrown = assertThrows<RecordDoesNotExistException> { service.validate(request) }
+
+        // Then
+        assertThat(thrown.errorCode).isEqualTo(ErrorCode.MAIN_ACCOUNT_NOT_FOUND.code)
+        assertThat(thrown.message).contains(request.accountId.toString())
+    }
+
+    @Test
+    fun `Given a closed main account When deposit request is sent Then main account not active error is thrown`() {
+        // Given
+        val customerId = generateCustomerId()
+        val closedAccount =
+            generateMainAccountEntity(
+                generateMainAccountCreationRequest(customerId = customerId),
+                status = AccountStatus.CLOSED,
+            )
+        val request = generateDepositRequest(accountId = closedAccount.id, customerId = customerId)
+        whenever(mainAccountRepository.findById(request.accountId)).thenReturn(Optional.of(closedAccount))
+
+        // When
+        val thrown = assertThrows<ValidationException> { service.validate(request) }
+
+        // Then
+        assertThat(thrown.errorCode).isEqualTo(ErrorCode.MAIN_ACCOUNT_NOT_ACTIVE.code)
+    }
+
+    @Test
+    fun `Given a main account owned by another customer When deposit request is sent Then ownership error is thrown`() {
+        // Given
+        val request = generateDepositRequest()
+        val foreignAccount = generateMainAccountEntity(generateMainAccountCreationRequest())
+        whenever(mainAccountRepository.findById(request.accountId)).thenReturn(Optional.of(foreignAccount))
+
+        // When
+        val thrown = assertThrows<ValidationException> { service.validate(request) }
+
+        // Then
+        assertThat(thrown.errorCode).isEqualTo(ErrorCode.MAIN_ACCOUNT_INVALID_OWNERSHIP.code)
+        assertThat(thrown.message).contains(foreignAccount.id.toString(), request.customerId)
+    }
+
+    @Test
+    fun `Given a zero deposit amount When deposit request is sent Then invalid field error is thrown`() {
+        // Given
+        val customerId = generateCustomerId()
+        val ownedAccount = generateMainAccountEntity(generateMainAccountCreationRequest(customerId = customerId))
+        val request = generateDepositRequest(accountId = ownedAccount.id, customerId = customerId, amount = BigDecimal.ZERO)
+        whenever(mainAccountRepository.findById(request.accountId)).thenReturn(Optional.of(ownedAccount))
+
+        // When
+        val thrown = assertThrows<ValidationException> { service.validate(request) }
+
+        // Then
+        assertThat(thrown.errorCode).isEqualTo(ErrorCode.INVALID_FIELD.code)
+    }
+
+    @Test
+    fun `Given a negative deposit amount When deposit request is sent Then invalid field error is thrown`() {
+        // Given
+        val customerId = generateCustomerId()
+        val ownedAccount = generateMainAccountEntity(generateMainAccountCreationRequest(customerId = customerId))
+        val request = generateDepositRequest(accountId = ownedAccount.id, customerId = customerId, amount = BigDecimal("-1"))
+        whenever(mainAccountRepository.findById(request.accountId)).thenReturn(Optional.of(ownedAccount))
+
+        // When
+        val thrown = assertThrows<ValidationException> { service.validate(request) }
+
+        // Then
+        assertThat(thrown.errorCode).isEqualTo(ErrorCode.INVALID_FIELD.code)
+    }
+
+    @Test
+    fun `Given an active main account owned by the customer and a positive amount When deposit request is sent Then no exception is thrown`() {
+        // Given
+        val customerId = generateCustomerId()
+        val ownedAccount = generateMainAccountEntity(generateMainAccountCreationRequest(customerId = customerId))
+        val request = generateDepositRequest(accountId = ownedAccount.id, customerId = customerId)
+        whenever(mainAccountRepository.findById(request.accountId)).thenReturn(Optional.of(ownedAccount))
+
+        // When / Then
+        assertDoesNotThrow { service.validate(request) }
     }
 }

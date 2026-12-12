@@ -9,6 +9,7 @@ import com.alexdeturris.demo.banking_service.exception.ErrorCode
 import com.alexdeturris.demo.banking_service.exception.RecordDoesNotExistException
 import com.alexdeturris.demo.banking_service.exception.ValidationException
 import com.alexdeturris.demo.banking_service.model.AccountCreationRequest
+import com.alexdeturris.demo.banking_service.model.DepositRequest
 import com.alexdeturris.demo.banking_service.model.GoalAccountCloseRequest
 import com.alexdeturris.demo.banking_service.model.GoalAccountCreationRequest
 import com.alexdeturris.demo.banking_service.model.MainAccountCreationRequest
@@ -51,6 +52,21 @@ class ValidationService(
             validateGoalAccountActive(goalAccount)
             validateMainAccountActive(goalAccount.mainAccountId)
         }
+
+    fun validate(request: DepositRequest): Unit =
+        with(request) {
+            validateMainAccountOwnership(accountId, customerId)
+            validateAmountPositive()
+        }
+
+    private fun DepositRequest.validateAmountPositive() {
+        if (amount.signum() <= 0) {
+            throw ValidationException(
+                errorCode = ErrorCode.INVALID_FIELD.code,
+                message = "Deposit amount '$amount' must be positive",
+            )
+        }
+    }
 
     private fun GoalAccountCreationRequest.validateAccountNameLength() {
         if ((name?.length ?: 0) > MAX_ACCOUNT_NAME_LENGTH) {
