@@ -2,9 +2,12 @@ package com.alexdeturris.demo.banking_service.service
 
 import com.alexdeturris.demo.banking_service.entity.MainAccountEntity
 import com.alexdeturris.demo.banking_service.entity.OperationType
+import com.alexdeturris.demo.banking_service.entity.TransactionSnapshot
+import com.alexdeturris.demo.banking_service.model.DepositRequest
 import com.alexdeturris.demo.banking_service.model.MainAccount
 import com.alexdeturris.demo.banking_service.model.MainAccountCreationRequest
 import com.alexdeturris.demo.banking_service.repository.MainAccountRepository
+import com.alexdeturris.demo.banking_service.repository.TransactionSnapshotRepository
 import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
@@ -17,6 +20,7 @@ class MainAccountService(
     private val transactionService: TransactionService,
     private val validationService: ValidationService,
     private val idempotentExecutor: IdempotentExecutor,
+    private val transactionSnapshotRepository: TransactionSnapshotRepository,
 ) {
     private val logger = LoggerFactory.getLogger(this::class.java)
 
@@ -41,6 +45,10 @@ class MainAccountService(
                 },
             )
         }
+
+    @Transactional
+    fun deposit(request: DepositRequest): TransactionSnapshot =
+        TODO("BIG-168: deposit into main account with requestId idempotency")
 
     private fun MainAccountCreationRequest.findAccountByRequestId(): MainAccount? =
         repository.findByRequestId(requestId)?.let { existing ->

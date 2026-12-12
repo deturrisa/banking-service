@@ -3,15 +3,21 @@ package com.alexdeturris.demo.banking_service.service
 import com.alexdeturris.demo.banking_service.entity.AccountStatus
 import com.alexdeturris.demo.banking_service.entity.MainAccountEntity
 import com.alexdeturris.demo.banking_service.entity.OperationType
+import com.alexdeturris.demo.banking_service.entity.TransactionSnapshot
 import com.alexdeturris.demo.banking_service.exception.ErrorCode
 import com.alexdeturris.demo.banking_service.exception.IdempotencyConflictException
+import com.alexdeturris.demo.banking_service.exception.ValidationException
+import com.alexdeturris.demo.banking_service.model.DepositRequest
 import com.alexdeturris.demo.banking_service.model.MainAccount
 import com.alexdeturris.demo.banking_service.repository.MainAccountRepository
+import com.alexdeturris.demo.banking_service.repository.TransactionSnapshotRepository
 import com.alexdeturris.demo.banking_service.util.TestFixtures.TIMESTAMP
 import com.alexdeturris.demo.banking_service.util.TestFixtures.generateCustomerId
+import com.alexdeturris.demo.banking_service.util.TestFixtures.generateDepositRequest
 import com.alexdeturris.demo.banking_service.util.TestFixtures.generateMainAccountCreationRequest
 import com.alexdeturris.demo.banking_service.util.TestFixtures.generateMainAccountEntity
 import com.alexdeturris.demo.banking_service.util.TestFixtures.generateRequestId
+import com.alexdeturris.demo.banking_service.util.TestFixtures.generateTransactionSnapshot
 import com.alexdeturris.demo.banking_service.util.UnitTest
 import com.nhaarman.mockitokotlin2.any
 import com.nhaarman.mockitokotlin2.anyOrNull
@@ -42,6 +48,8 @@ class MainAccountServiceTest {
 
     private val idempotentExecutor: IdempotentExecutor = mock()
 
+    private val transactionSnapshotRepository: TransactionSnapshotRepository = mock()
+
     private val service: MainAccountService by lazy {
         MainAccountService(
             clock = clock,
@@ -49,6 +57,7 @@ class MainAccountServiceTest {
             transactionService = transactionService,
             validationService = validationService,
             idempotentExecutor = idempotentExecutor,
+            transactionSnapshotRepository = transactionSnapshotRepository,
         )
     }
 
@@ -168,5 +177,122 @@ class MainAccountServiceTest {
         assertThat(thrown).isSameAs(conflict)
         verify(repository, never()).save(any())
         verify(transactionService, never()).postMainAccountCreationTransaction(any(), any(), anyOrNull())
+    }
+
+    @Test
+    fun `Given a valid deposit request When deposit runs Then a credit snapshot is posted to the main account and returned`() {
+        // Given
+        val request = generateDepositRequest()
+        val snapshot =
+            generateTransactionSnapshot(
+                accountId = request.accountId,
+                amount = request.amount,
+                operationType = OperationType.DEPOSIT,
+                requestId = request.requestId,
+            )
+        whenever(transactionService.postDepositTransaction(request.requestId, request.accountId, request.amount))
+            .thenReturn(snapshot)
+
+        // When
+        val result = service.deposit(request)
+
+        // Then
+        assertThat(result).isEqualTo(snapshot)
+        verify(validationService).validate(request)
+        verify(transactionService).postDepositTransaction(request.requestId, request.accountId, request.amount)
+    }
+
+    @Test
+    fun `Given the ledger write fails When deposit runs Then the failure is surfaced and the deposit is not completed`() {
+        // Given
+        val request = generateDepositRequest()
+        val ledgerFailure = RuntimeException("Ledger write failed")
+        doThrow(ledgerFailure)
+            .whenever(transactionService)
+            .postDepositTransaction(eq(request.requestId), eq(request.accountId), eq(request.amount))
+
+        // When
+        val thrown = assertThrows<RuntimeException> { service.deposit(request) }
+
+        // Then
+        assertThat(thrown).isSameAs(ledgerFailure)
+        verify(transactionService).postDepositTransaction(eq(request.requestId), eq(request.accountId), eq(request.amount))
+    }
+
+    @Test
+    fun `Given validation fails When deposit runs Then no ledger entry is posted`() {
+        // Given
+        val request = generateDepositRequest()
+        val validationFailure = ValidationException(ErrorCode.INVALID_FIELD.code, "invalid amount")
+        doThrow(validationFailure).whenever(validationService).validate(request)
+
+        // When
+        val thrown = assertThrows<ValidationException> { service.deposit(request) }
+
+        // Then
+        assertThat(thrown).isSameAs(validationFailure)
+        verify(transactionService, never()).postDepositTransaction(any(), any(), any())
+    }
+
+    @Test
+    fun `Given a repeated requestId for deposit When request is sent Then the original snapshot is returned without posting again`() {
+        // Given
+        val requestId = generateRequestId()
+        val request = generateDepositRequest(requestId = requestId)
+        val existingSnapshot =
+            generateTransactionSnapshot(
+                requestId = requestId,
+                operationType = OperationType.DEPOSIT,
+            )
+        whenever(idempotentExecutor.execute<TransactionSnapshot>(eq(requestId), eq(OperationType.DEPOSIT), any(), any()))
+            .thenReturn(existingSnapshot)
+
+        // When
+        val result = service.deposit(request)
+
+        // Then
+        assertThat(result).isEqualTo(existingSnapshot)
+        verify(validationService, never()).validate(any<DepositRequest>())
+        verify(transactionService, never()).postDepositTransaction(any(), any(), any())
+    }
+
+    @Test
+    fun `Given a deposit snapshot exists for the requestId When deposit runs Then the lookup is scoped to deposits and the original snapshot is returned`() {
+        // Given
+        val requestId = generateRequestId()
+        val request = generateDepositRequest(requestId = requestId)
+        val existingSnapshot = generateTransactionSnapshot(requestId = requestId, operationType = OperationType.DEPOSIT)
+        whenever(transactionSnapshotRepository.findByRequestIdAndOperationType(requestId, OperationType.DEPOSIT))
+            .thenReturn(existingSnapshot)
+        whenever(idempotentExecutor.execute<TransactionSnapshot>(any(), any(), any(), any()))
+            .thenAnswer { invocation ->
+                invocation.getArgument<() -> TransactionSnapshot?>(2).invoke()
+                    ?: invocation.getArgument<() -> TransactionSnapshot>(3).invoke()
+            }
+
+        // When
+        val result = service.deposit(request)
+
+        // Then
+        assertThat(result).isEqualTo(existingSnapshot)
+        verify(transactionSnapshotRepository).findByRequestIdAndOperationType(requestId, OperationType.DEPOSIT)
+        verify(transactionService, never()).postDepositTransaction(any(), any(), any())
+    }
+
+    @Test
+    fun `Given the idempotent executor reports a conflict When deposit request is sent Then the conflict is surfaced`() {
+        // Given
+        val requestId = generateRequestId()
+        val request = generateDepositRequest(requestId = requestId)
+        val conflict = IdempotencyConflictException(ErrorCode.IDEMPOTENCY_KEY_CONFLICT.code, "conflict")
+        whenever(idempotentExecutor.execute<TransactionSnapshot>(eq(requestId), eq(OperationType.DEPOSIT), any(), any()))
+            .thenThrow(conflict)
+
+        // When
+        val thrown = assertThrows<IdempotencyConflictException> { service.deposit(request) }
+
+        // Then
+        assertThat(thrown).isSameAs(conflict)
+        verify(transactionService, never()).postDepositTransaction(any(), any(), any())
     }
 }

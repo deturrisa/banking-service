@@ -15,6 +15,7 @@ import com.alexdeturris.demo.banking_service.util.UnitTest
 import com.nhaarman.mockitokotlin2.any
 import com.nhaarman.mockitokotlin2.verify
 import com.nhaarman.mockitokotlin2.whenever
+import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.mockito.Mockito.argThat
@@ -182,6 +183,31 @@ class TransactionServiceTest {
                             requestId == request.requestId &&
                             timestamp == TIMESTAMP
                     }
+            },
+        )
+    }
+
+    @Test
+    fun `Given an account and an amount When deposit transaction is posted Then a credit snapshot for the deposit operation is recorded`() {
+        // Given
+        val requestId = generateRequestId()
+        val amount = BigDecimal("1000")
+        val account = generateMainAccount()
+
+        // When
+        val result = service.postDepositTransaction(requestId, account.id, amount)
+
+        // Then
+        assertThat(result.requestId).isEqualTo(requestId)
+        verify(transactionSnapshotRepository).save(
+            argThat { snapshot: TransactionSnapshot ->
+                snapshot.type == TransactionType.CREDIT &&
+                    snapshot.accountId == account.id &&
+                    snapshot.amount == amount &&
+                    snapshot.operationType == OperationType.DEPOSIT &&
+                    snapshot.status == TransactionStatus.COMPLETED &&
+                    snapshot.requestId == requestId &&
+                    snapshot.timestamp == TIMESTAMP
             },
         )
     }

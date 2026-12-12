@@ -41,6 +41,12 @@ class TransactionService(
         logger.info("Successfully posted transaction for operation ${OperationType.CREATE_MAIN_ACCOUNT}")
     }
 
+    fun postDepositTransaction(
+        requestId: String,
+        accountId: UUID,
+        amount: BigDecimal,
+    ): TransactionSnapshot = TODO("BIG-168: post CREDIT snapshot for deposit into main account")
+
     fun postGoalAccountCreationTransactions(
         requestId: String,
         account: GoalAccount,

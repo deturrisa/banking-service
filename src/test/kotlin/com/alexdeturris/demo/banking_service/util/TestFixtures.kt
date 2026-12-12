@@ -7,6 +7,7 @@ import com.alexdeturris.demo.banking_service.entity.OperationType
 import com.alexdeturris.demo.banking_service.entity.TransactionSnapshot
 import com.alexdeturris.demo.banking_service.entity.TransactionStatus
 import com.alexdeturris.demo.banking_service.entity.TransactionType
+import com.alexdeturris.demo.banking_service.model.DepositRequest
 import com.alexdeturris.demo.banking_service.model.GoalAccountCloseRequest
 import com.alexdeturris.demo.banking_service.model.GoalAccountCreationRequest
 import com.alexdeturris.demo.banking_service.model.MainAccount
@@ -122,6 +123,20 @@ object TestFixtures {
         name = name,
         denomination = denomination,
         initialBalance = initialBalance,
+        clientTimestamp = clientTimestamp,
+    )
+
+    fun generateDepositRequest(
+        requestId: String = generateRequestId(),
+        customerId: String = generateCustomerId(),
+        accountId: UUID = UUID.randomUUID(),
+        amount: BigDecimal = BigDecimal("1000"),
+        clientTimestamp: Instant = Instant.now(),
+    ) = DepositRequest(
+        requestId = requestId,
+        customerId = customerId,
+        accountId = accountId,
+        amount = amount,
         clientTimestamp = clientTimestamp,
     )
 }
