@@ -10,7 +10,9 @@ import com.alexdeturris.demo.banking_service.repository.CustomerRepository
 import com.alexdeturris.demo.banking_service.repository.GoalAccountRepository
 import com.alexdeturris.demo.banking_service.repository.MainAccountRepository
 import com.alexdeturris.demo.banking_service.util.TestFixtures.generateCustomerId
+import com.alexdeturris.demo.banking_service.util.TestFixtures.generateGoalAccountCloseRequest
 import com.alexdeturris.demo.banking_service.util.TestFixtures.generateGoalAccountCreationRequest
+import com.alexdeturris.demo.banking_service.util.TestFixtures.generateGoalAccountEntity
 import com.alexdeturris.demo.banking_service.util.TestFixtures.generateMainAccountCreationRequest
 import com.alexdeturris.demo.banking_service.util.TestFixtures.generateMainAccountEntity
 import com.alexdeturris.demo.banking_service.util.UnitTest
@@ -260,5 +262,19 @@ class ValidationServiceTest {
 
         // Then
         assertThat(thrown.errorCode).isEqualTo(ErrorCode.MAIN_ACCOUNT_NOT_ACTIVE.code)
+    }
+
+    @Test
+    fun `Given a closed goal account When close validation is requested Then a goal account not active error is thrown`() {
+        // Given
+        val closedGoalAccount = generateGoalAccountEntity(status = AccountStatus.CLOSED)
+        val request = generateGoalAccountCloseRequest(goalAccountId = closedGoalAccount.id, customerId = closedGoalAccount.customerId)
+        whenever(goalAccountRepository.findById(closedGoalAccount.id)).thenReturn(Optional.of(closedGoalAccount))
+
+        // When
+        val thrown = assertThrows<ValidationException> { service.validate(request) }
+
+        // Then
+        assertThat(thrown.errorCode).isEqualTo(ErrorCode.GOAL_ACCOUNT_NOT_ACTIVE.code)
     }
 }

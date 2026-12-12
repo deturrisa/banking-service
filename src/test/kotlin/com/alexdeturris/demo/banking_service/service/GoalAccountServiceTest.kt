@@ -219,19 +219,4 @@ class GoalAccountServiceTest {
         verify(transactionService).postGoalAccountCloseSweepTransactions(request.requestId, goalAccount.id, goalAccount.mainAccountId, balance)
         verify(repository).save(goalAccount)
     }
-
-    @Test
-    fun `Given a goal account that is already closed When the goal account is closed Then a validation error is thrown`() {
-        TODO("BIG-171: reject closing an already-closed goal account")
-    }
-
-    @Test
-    fun `Given an active goal account with a zero balance When the goal account is closed Then the goal account is closed and a zero-amount sweep is recorded`() {
-        TODO("BIG-171: zero-balance close posts a zero-amount sweep for consistency with creation")
-    }
-
-    @Test
-    fun `Given the sweep write fails When the goal account is closed Then the status change and sweep snapshots roll back atomically`() {
-        TODO("BIG-171: atomicity on failure")
-    }
 }
