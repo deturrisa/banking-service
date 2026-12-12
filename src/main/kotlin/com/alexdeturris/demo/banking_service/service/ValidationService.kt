@@ -8,6 +8,7 @@ import com.alexdeturris.demo.banking_service.model.MainAccountCreationRequest
 import com.alexdeturris.demo.banking_service.repository.CustomerRepository
 import com.alexdeturris.demo.banking_service.repository.MainAccountRepository
 import org.springframework.stereotype.Service
+import java.util.UUID
 
 @Service
 class ValidationService(
@@ -23,7 +24,17 @@ class ValidationService(
     fun validate(request: GoalAccountCreationRequest): Unit =
         with(request) {
             validateCustomerExists(customerId)
+            validateMainAccountExists(mainAccountId)
         }
+
+    private fun validateMainAccountExists(mainAccountId: UUID) {
+        if (!mainAccountRepository.existsById(mainAccountId)) {
+            throw RecordDoesNotExistException(
+                errorCode = ErrorCode.MAIN_ACCOUNT_NOT_FOUND.code,
+                message = "Parent main account '$mainAccountId' does not exist",
+            )
+        }
+    }
 
     private fun validateCustomerExists(customerId: String) {
         if (!customerRepository.existsById(customerId)) {

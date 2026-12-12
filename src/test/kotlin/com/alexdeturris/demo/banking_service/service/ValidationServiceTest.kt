@@ -6,6 +6,7 @@ import com.alexdeturris.demo.banking_service.exception.ValidationException
 import com.alexdeturris.demo.banking_service.repository.CustomerRepository
 import com.alexdeturris.demo.banking_service.repository.MainAccountRepository
 import com.alexdeturris.demo.banking_service.util.TestFixtures.generateCustomerId
+import com.alexdeturris.demo.banking_service.util.TestFixtures.generateGoalAccountCreationRequest
 import com.alexdeturris.demo.banking_service.util.TestFixtures.generateMainAccountCreationRequest
 import com.alexdeturris.demo.banking_service.util.UnitTest
 import com.nhaarman.mockitokotlin2.any
@@ -55,5 +56,20 @@ class ValidationServiceTest {
         // Then
         assertThat(thrown.errorCode).isEqualTo(ErrorCode.CUSTOMER_ALREADY_HAS_MAIN_ACCOUNT.code)
         assertThat(thrown.message).contains(customerId)
+    }
+
+    @Test
+    fun `Given a parent main account that does not exist When goal account creation request is sent Then exception thrown`() {
+        // Given
+        val request = generateGoalAccountCreationRequest()
+        whenever(customerRepository.existsById(request.customerId)).thenReturn(true)
+        whenever(mainAccountRepository.existsById(request.mainAccountId)).thenReturn(false)
+
+        // When
+        val thrown = assertThrows<RecordDoesNotExistException> { service.validate(request) }
+
+        // Then
+        assertThat(thrown.errorCode).isEqualTo(ErrorCode.MAIN_ACCOUNT_NOT_FOUND.code)
+        assertThat(thrown.message).contains(request.mainAccountId.toString())
     }
 }
