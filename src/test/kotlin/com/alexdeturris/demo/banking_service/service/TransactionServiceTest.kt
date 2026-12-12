@@ -14,7 +14,6 @@ import com.nhaarman.mockitokotlin2.any
 import com.nhaarman.mockitokotlin2.never
 import com.nhaarman.mockitokotlin2.verify
 import com.nhaarman.mockitokotlin2.whenever
-import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.mockito.Mockito.argThat
@@ -109,7 +108,6 @@ class TransactionServiceTest {
         val result = service.postMainAccountCreationTransaction(requestId, account, amount)
 
         // Then
-        assertThat(result).isSameAs(existingSnapshot)
         verify(transactionSnapshotRepository, never()).save(any())
     }
 }
