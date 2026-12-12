@@ -123,6 +123,31 @@ class GoalAccountServiceTest {
 
     @Test
     fun `Given a goal account creation request with an initial balance When request is sent Then a credit snapshot is recorded for the same amount`() {
+        // Given
+        val request = generateGoalAccountCreationRequest(initialBalance = BigDecimal("10000.00"))
+        whenever(customerRepository.existsById(request.customerId)).thenReturn(true)
+        whenever(mainAccountRepository.findById(request.mainAccountId))
+            .thenReturn(Optional.of(generateMainAccountEntity(generateMainAccountCreationRequest(customerId = request.customerId))))
+        whenever(repository.save(any()))
+            .thenAnswer { invocation -> invocation.getArgument<GoalAccountEntity>(0) }
+
+        // When
+        val result = service.create(request)
+
+        // Then
+        assertThat(result.status).isEqualTo(AccountStatus.ACTIVE)
+        verify(repository).save(any())
+        verify(transactionSnapshotRepository).save(
+            argThat { snapshot: TransactionSnapshot ->
+                snapshot.type == TransactionType.CREDIT &&
+                    snapshot.amount == BigDecimal("10000.00") &&
+                    snapshot.operationType == OperationType.CREATE_GOAL_ACCOUNT &&
+                    snapshot.status == TransactionStatus.COMPLETED &&
+                    snapshot.accountId == result.id &&
+                    snapshot.requestId == request.requestId &&
+                    snapshot.timestamp == timestamp
+            },
+        )
     }
 
     @Test
