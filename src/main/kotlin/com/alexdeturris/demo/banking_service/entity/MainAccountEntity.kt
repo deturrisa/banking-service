@@ -1,8 +1,10 @@
 package com.alexdeturris.demo.banking_service.entity
 
+import com.alexdeturris.demo.banking_service.listener.MainAccountEntityListener
 import com.alexdeturris.demo.banking_service.model.MainAccountCreationRequest
 import jakarta.persistence.Column
 import jakarta.persistence.Entity
+import jakarta.persistence.EntityListeners
 import jakarta.persistence.EnumType
 import jakarta.persistence.Enumerated
 import jakarta.persistence.Id
@@ -11,6 +13,7 @@ import java.time.Instant
 import java.util.UUID
 
 @Entity
+@EntityListeners(MainAccountEntityListener::class)
 @Table(
     name = "main_account",
 )
