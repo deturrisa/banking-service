@@ -3,20 +3,16 @@ package com.alexdeturris.demo.banking_service.service
 import com.alexdeturris.demo.banking_service.config.CurrencyProperties
 import com.alexdeturris.demo.banking_service.config.GoalAccountProperties
 import com.alexdeturris.demo.banking_service.entity.AccountStatus
-import com.alexdeturris.demo.banking_service.entity.TransactionType
 import com.alexdeturris.demo.banking_service.exception.ErrorCode
 import com.alexdeturris.demo.banking_service.exception.RecordDoesNotExistException
 import com.alexdeturris.demo.banking_service.exception.ValidationException
 import com.alexdeturris.demo.banking_service.repository.CustomerRepository
 import com.alexdeturris.demo.banking_service.repository.GoalAccountRepository
 import com.alexdeturris.demo.banking_service.repository.MainAccountRepository
-import com.alexdeturris.demo.banking_service.repository.TransactionSnapshotRepository
 import com.alexdeturris.demo.banking_service.util.TestFixtures.generateCustomerId
 import com.alexdeturris.demo.banking_service.util.TestFixtures.generateGoalAccountCreationRequest
 import com.alexdeturris.demo.banking_service.util.TestFixtures.generateMainAccountCreationRequest
 import com.alexdeturris.demo.banking_service.util.TestFixtures.generateMainAccountEntity
-import com.alexdeturris.demo.banking_service.util.TestFixtures.generateRequestId
-import com.alexdeturris.demo.banking_service.util.TestFixtures.generateTransactionSnapshot
 import com.alexdeturris.demo.banking_service.util.UnitTest
 import com.nhaarman.mockitokotlin2.any
 import com.nhaarman.mockitokotlin2.whenever
@@ -47,9 +43,7 @@ class ValidationServiceTest {
             goalAccountSupported = listOf("PHP", "HKD", "USD"),
         )
 
-    private val transactionSnapshotRepository: TransactionSnapshotRepository = mock()
-
-    private val balanceService = BalanceService(transactionSnapshotRepository)
+    private val balanceService: BalanceService = mock()
 
     private val service = ValidationService(customerRepository, mainAccountRepository, goalAccountRepository, goalAccountProperties, currencyProperties, balanceService)
 
@@ -166,8 +160,7 @@ class ValidationServiceTest {
         whenever(customerRepository.existsById(request.customerId)).thenReturn(true)
         whenever(mainAccountRepository.findById(request.mainAccountId)).thenReturn(Optional.of(ownedAccount))
         whenever(goalAccountRepository.countByMainAccountId(request.mainAccountId)).thenReturn(0)
-        whenever(transactionSnapshotRepository.findAllByAccountId(request.mainAccountId))
-            .thenReturn(listOf(generateTransactionSnapshot(accountId = request.mainAccountId, type = TransactionType.CREDIT, amount = BigDecimal("500"))))
+        whenever(balanceService.getMainAccountBalance(request.mainAccountId)).thenReturn(BigDecimal("500"))
 
         // When
         val thrown = assertThrows<ValidationException> { service.validate(request) }
@@ -192,7 +185,7 @@ class ValidationServiceTest {
         // Then
         assertThat(thrown.errorCode).isEqualTo(ErrorCode.INVALID_INITIAL_BALANCE.code)
         assertThat(thrown.message).contains("-100")
-        verify(transactionSnapshotRepository, never()).findAllByAccountId(any())
+        verify(balanceService, never()).getMainAccountBalance(any())
     }
 
     @Test
@@ -203,13 +196,7 @@ class ValidationServiceTest {
         whenever(customerRepository.existsById(request.customerId)).thenReturn(true)
         whenever(mainAccountRepository.findById(request.mainAccountId)).thenReturn(Optional.of(ownedAccount))
         whenever(goalAccountRepository.countByMainAccountId(request.mainAccountId)).thenReturn(0)
-        whenever(transactionSnapshotRepository.findAllByAccountId(request.mainAccountId))
-            .thenReturn(
-                listOf(
-                    generateTransactionSnapshot(accountId = request.mainAccountId, type = TransactionType.CREDIT, amount = BigDecimal("1000"), requestId = generateRequestId()),
-                    generateTransactionSnapshot(accountId = request.mainAccountId, type = TransactionType.DEBIT, amount = BigDecimal("500"), requestId = generateRequestId()),
-                ),
-            )
+        whenever(balanceService.getMainAccountBalance(request.mainAccountId)).thenReturn(BigDecimal("500"))
 
         // When / Then
         assertDoesNotThrow { service.validate(request) }

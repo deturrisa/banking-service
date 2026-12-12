@@ -7,13 +7,11 @@ import com.alexdeturris.demo.banking_service.exception.ErrorCode
 import com.alexdeturris.demo.banking_service.exception.IdempotencyConflictException
 import com.alexdeturris.demo.banking_service.model.MainAccount
 import com.alexdeturris.demo.banking_service.repository.MainAccountRepository
-import com.alexdeturris.demo.banking_service.repository.TransactionSnapshotRepository
 import com.alexdeturris.demo.banking_service.util.TestFixtures.TIMESTAMP
 import com.alexdeturris.demo.banking_service.util.TestFixtures.generateCustomerId
 import com.alexdeturris.demo.banking_service.util.TestFixtures.generateMainAccountCreationRequest
 import com.alexdeturris.demo.banking_service.util.TestFixtures.generateMainAccountEntity
 import com.alexdeturris.demo.banking_service.util.TestFixtures.generateRequestId
-import com.alexdeturris.demo.banking_service.util.TestFixtures.generateTransactionSnapshot
 import com.alexdeturris.demo.banking_service.util.UnitTest
 import com.nhaarman.mockitokotlin2.any
 import com.nhaarman.mockitokotlin2.anyOrNull
@@ -42,9 +40,7 @@ class MainAccountServiceTest {
 
     private val validationService: ValidationService = mock()
 
-    private val transactionSnapshotRepository: TransactionSnapshotRepository = mock()
-
-    private val idempotentExecutor = IdempotentExecutor(transactionSnapshotRepository)
+    private val idempotentExecutor: IdempotentExecutor = mock()
 
     private val service: MainAccountService by lazy {
         MainAccountService(
@@ -61,6 +57,8 @@ class MainAccountServiceTest {
     @BeforeEach
     fun setup() {
         whenever(clock.instant()).thenReturn(timestamp)
+        whenever(idempotentExecutor.execute<MainAccount>(any(), any(), any(), any()))
+            .thenAnswer { invocation -> invocation.getArgument<() -> MainAccount>(3).invoke() }
     }
 
     @Test
@@ -142,7 +140,8 @@ class MainAccountServiceTest {
         val requestId = generateRequestId()
         val request = generateMainAccountCreationRequest(requestId = requestId)
         val existingEntity = generateMainAccountEntity(request)
-        whenever(repository.findByRequestId(requestId)).thenReturn(existingEntity)
+        whenever(idempotentExecutor.execute<MainAccount>(eq(requestId), eq(OperationType.CREATE_MAIN_ACCOUNT), any(), any()))
+            .thenReturn(MainAccount.from(existingEntity))
 
         // When
         val result = service.create(request)
@@ -154,24 +153,19 @@ class MainAccountServiceTest {
     }
 
     @Test
-    fun `Given a requestId used for a different operation When request is sent throw validation error`() {
+    fun `Given the idempotent executor reports a conflict When request is sent Then the conflict is surfaced`() {
         // Given
         val requestId = generateRequestId()
         val request = generateMainAccountCreationRequest(requestId = requestId)
-        val existingSnapshot =
-            generateTransactionSnapshot(
-                requestId = requestId,
-                operationType = OperationType.DEPOSIT,
-                amount = BigDecimal("500"),
-            )
-        whenever(transactionSnapshotRepository.findByRequestId(requestId)).thenReturn(existingSnapshot)
+        val conflict = IdempotencyConflictException(ErrorCode.IDEMPOTENCY_KEY_CONFLICT.code, "conflict")
+        whenever(idempotentExecutor.execute<MainAccount>(eq(requestId), eq(OperationType.CREATE_MAIN_ACCOUNT), any(), any()))
+            .thenThrow(conflict)
 
         // When
         val thrown = assertThrows<IdempotencyConflictException> { service.create(request) }
 
         // Then
-        assertThat(thrown.errorCode).isEqualTo(ErrorCode.IDEMPOTENCY_KEY_CONFLICT.code)
-        assertThat(thrown.message).contains(requestId, OperationType.DEPOSIT.name)
+        assertThat(thrown).isSameAs(conflict)
         verify(repository, never()).save(any())
         verify(transactionService, never()).postMainAccountCreationTransaction(any(), any(), anyOrNull())
     }

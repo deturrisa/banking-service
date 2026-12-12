@@ -6,7 +6,6 @@ import com.alexdeturris.demo.banking_service.entity.OperationType
 import com.alexdeturris.demo.banking_service.model.GoalAccount
 import com.alexdeturris.demo.banking_service.model.GoalAccountCreationRequest
 import com.alexdeturris.demo.banking_service.repository.GoalAccountRepository
-import com.alexdeturris.demo.banking_service.repository.TransactionSnapshotRepository
 import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
@@ -16,7 +15,6 @@ import java.time.Clock
 class GoalAccountService(
     private val clock: Clock,
     private val repository: GoalAccountRepository,
-    private val transactionSnapshotRepository: TransactionSnapshotRepository,
     private val idempotentExecutor: IdempotentExecutor,
     private val validationService: ValidationService,
     private val transactionService: TransactionService,
