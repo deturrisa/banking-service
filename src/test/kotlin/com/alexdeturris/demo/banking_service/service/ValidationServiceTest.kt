@@ -72,4 +72,20 @@ class ValidationServiceTest {
         assertThat(thrown.errorCode).isEqualTo(ErrorCode.MAIN_ACCOUNT_NOT_FOUND.code)
         assertThat(thrown.message).contains(request.mainAccountId.toString())
     }
+
+    @Test
+    fun `Given a parent main account that belongs to a different customer When goal account creation request is sent Then exception thrown`() {
+        // Given
+        val request = generateGoalAccountCreationRequest()
+        whenever(customerRepository.existsById(request.customerId)).thenReturn(true)
+        whenever(mainAccountRepository.existsById(request.mainAccountId)).thenReturn(true)
+        whenever(mainAccountRepository.existsByIdAndCustomerId(request.mainAccountId, request.customerId)).thenReturn(false)
+
+        // When
+        val thrown = assertThrows<ValidationException> { service.validate(request) }
+
+        // Then
+        assertThat(thrown.errorCode).isEqualTo(ErrorCode.MAIN_ACCOUNT_INVALID_OWNERSHIP.code)
+        assertThat(thrown.message).contains(request.mainAccountId.toString(), request.customerId)
+    }
 }

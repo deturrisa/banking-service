@@ -25,6 +25,7 @@ class ValidationService(
         with(request) {
             validateCustomerExists(customerId)
             validateMainAccountExists(mainAccountId)
+            validateMainAccountOwnership(mainAccountId, customerId)
         }
 
     private fun validateMainAccountExists(mainAccountId: UUID) {
@@ -32,6 +33,18 @@ class ValidationService(
             throw RecordDoesNotExistException(
                 errorCode = ErrorCode.MAIN_ACCOUNT_NOT_FOUND.code,
                 message = "Parent main account '$mainAccountId' does not exist",
+            )
+        }
+    }
+
+    private fun validateMainAccountOwnership(
+        mainAccountId: UUID,
+        customerId: String,
+    ) {
+        if (!mainAccountRepository.existsByIdAndCustomerId(mainAccountId, customerId)) {
+            throw ValidationException(
+                errorCode = ErrorCode.MAIN_ACCOUNT_INVALID_OWNERSHIP.code,
+                message = "Parent main account '$mainAccountId' does not belong to customer '$customerId'",
             )
         }
     }

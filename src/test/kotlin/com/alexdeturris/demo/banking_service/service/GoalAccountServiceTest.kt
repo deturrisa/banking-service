@@ -57,6 +57,7 @@ class GoalAccountServiceTest {
         val request = generateGoalAccountCreationRequest(name = "Disneyland Trip")
         whenever(customerRepository.existsById(request.customerId)).thenReturn(true)
         whenever(mainAccountRepository.existsById(request.mainAccountId)).thenReturn(true)
+        whenever(mainAccountRepository.existsByIdAndCustomerId(request.mainAccountId, request.customerId)).thenReturn(true)
         whenever(repository.save(any()))
             .thenAnswer { invocation -> invocation.getArgument<GoalAccountEntity>(0) }
 
@@ -72,10 +73,6 @@ class GoalAccountServiceTest {
         assertThat(result.createdAt).isEqualTo(timestamp)
         assertThat(result.updatedAt).isEqualTo(timestamp)
         verify(repository).save(any())
-    }
-
-    @Test
-    fun `Given a parent main account that belongs to a different customer When goal account creation request is sent Then exception thrown`() {
     }
 
     @Test
