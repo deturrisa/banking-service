@@ -112,8 +112,4 @@ class TransactionServiceTest {
         assertThat(result).isSameAs(existingSnapshot)
         verify(transactionSnapshotRepository, never()).save(any())
     }
-
-    @Test
-    fun `Given the snapshot write fails When transaction is posted Then the failure propagates to the caller`() {
-    }
 }
