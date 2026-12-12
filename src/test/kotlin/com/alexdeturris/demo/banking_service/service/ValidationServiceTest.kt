@@ -16,6 +16,7 @@ import com.alexdeturris.demo.banking_service.util.TestFixtures.generateGoalAccou
 import com.alexdeturris.demo.banking_service.util.TestFixtures.generateGoalAccountEntity
 import com.alexdeturris.demo.banking_service.util.TestFixtures.generateMainAccountCreationRequest
 import com.alexdeturris.demo.banking_service.util.TestFixtures.generateMainAccountEntity
+import com.alexdeturris.demo.banking_service.util.TestFixtures.generateWithdrawRequest
 import com.alexdeturris.demo.banking_service.util.UnitTest
 import com.nhaarman.mockitokotlin2.any
 import com.nhaarman.mockitokotlin2.whenever
@@ -370,6 +371,114 @@ class ValidationServiceTest {
         val ownedAccount = generateMainAccountEntity(generateMainAccountCreationRequest(customerId = customerId))
         val request = generateDepositRequest(accountId = ownedAccount.id, customerId = customerId)
         whenever(mainAccountRepository.findById(request.accountId)).thenReturn(Optional.of(ownedAccount))
+
+        // When / Then
+        assertDoesNotThrow { service.validate(request) }
+    }
+
+    @Test
+    fun `Given a main account that does not exist When withdraw request is sent Then record not found error is thrown`() {
+        // Given
+        val request = generateWithdrawRequest()
+        whenever(mainAccountRepository.findById(request.accountId)).thenReturn(Optional.empty())
+
+        // When
+        val thrown = assertThrows<RecordDoesNotExistException> { service.validate(request) }
+
+        // Then
+        assertThat(thrown.errorCode).isEqualTo(ErrorCode.MAIN_ACCOUNT_NOT_FOUND.code)
+        assertThat(thrown.message).contains(request.accountId.toString())
+    }
+
+    @Test
+    fun `Given a closed main account When withdraw request is sent Then main account not active error is thrown`() {
+        // Given
+        val customerId = generateCustomerId()
+        val closedAccount =
+            generateMainAccountEntity(
+                generateMainAccountCreationRequest(customerId = customerId),
+                status = AccountStatus.CLOSED,
+            )
+        val request = generateWithdrawRequest(accountId = closedAccount.id, customerId = customerId)
+        whenever(mainAccountRepository.findById(request.accountId)).thenReturn(Optional.of(closedAccount))
+
+        // When
+        val thrown = assertThrows<ValidationException> { service.validate(request) }
+
+        // Then
+        assertThat(thrown.errorCode).isEqualTo(ErrorCode.MAIN_ACCOUNT_NOT_ACTIVE.code)
+    }
+
+    @Test
+    fun `Given a main account owned by another customer When withdraw request is sent Then ownership error is thrown`() {
+        // Given
+        val request = generateWithdrawRequest()
+        val foreignAccount = generateMainAccountEntity(generateMainAccountCreationRequest())
+        whenever(mainAccountRepository.findById(request.accountId)).thenReturn(Optional.of(foreignAccount))
+
+        // When
+        val thrown = assertThrows<ValidationException> { service.validate(request) }
+
+        // Then
+        assertThat(thrown.errorCode).isEqualTo(ErrorCode.MAIN_ACCOUNT_INVALID_OWNERSHIP.code)
+        assertThat(thrown.message).contains(foreignAccount.id.toString(), request.customerId)
+    }
+
+    @Test
+    fun `Given a zero withdraw amount When withdraw request is sent Then invalid field error is thrown`() {
+        // Given
+        val customerId = generateCustomerId()
+        val ownedAccount = generateMainAccountEntity(generateMainAccountCreationRequest(customerId = customerId))
+        val request = generateWithdrawRequest(accountId = ownedAccount.id, customerId = customerId, amount = BigDecimal.ZERO)
+        whenever(mainAccountRepository.findById(request.accountId)).thenReturn(Optional.of(ownedAccount))
+
+        // When
+        val thrown = assertThrows<ValidationException> { service.validate(request) }
+
+        // Then
+        assertThat(thrown.errorCode).isEqualTo(ErrorCode.INVALID_FIELD.code)
+    }
+
+    @Test
+    fun `Given a negative withdraw amount When withdraw request is sent Then invalid field error is thrown`() {
+        // Given
+        val customerId = generateCustomerId()
+        val ownedAccount = generateMainAccountEntity(generateMainAccountCreationRequest(customerId = customerId))
+        val request = generateWithdrawRequest(accountId = ownedAccount.id, customerId = customerId, amount = BigDecimal("-1"))
+        whenever(mainAccountRepository.findById(request.accountId)).thenReturn(Optional.of(ownedAccount))
+
+        // When
+        val thrown = assertThrows<ValidationException> { service.validate(request) }
+
+        // Then
+        assertThat(thrown.errorCode).isEqualTo(ErrorCode.INVALID_FIELD.code)
+    }
+
+    @Test
+    fun `Given a withdraw amount exceeding the main account balance When withdraw request is sent Then insufficient funds error is thrown`() {
+        // Given
+        val customerId = generateCustomerId()
+        val ownedAccount = generateMainAccountEntity(generateMainAccountCreationRequest(customerId = customerId))
+        val request = generateWithdrawRequest(accountId = ownedAccount.id, customerId = customerId, amount = BigDecimal("15000"))
+        whenever(mainAccountRepository.findById(request.accountId)).thenReturn(Optional.of(ownedAccount))
+        whenever(balanceService.getMainAccountBalance(ownedAccount.id)).thenReturn(BigDecimal("10000"))
+
+        // When
+        val thrown = assertThrows<ValidationException> { service.validate(request) }
+
+        // Then
+        assertThat(thrown.errorCode).isEqualTo(ErrorCode.INSUFFICIENT_FUNDS.code)
+        assertThat(thrown.message).contains(ownedAccount.id.toString())
+    }
+
+    @Test
+    fun `Given an active main account owned by the customer with sufficient balance When withdraw request is sent Then no exception is thrown`() {
+        // Given
+        val customerId = generateCustomerId()
+        val ownedAccount = generateMainAccountEntity(generateMainAccountCreationRequest(customerId = customerId))
+        val request = generateWithdrawRequest(accountId = ownedAccount.id, customerId = customerId, amount = BigDecimal("5000"))
+        whenever(mainAccountRepository.findById(request.accountId)).thenReturn(Optional.of(ownedAccount))
+        whenever(balanceService.getMainAccountBalance(ownedAccount.id)).thenReturn(BigDecimal("10000"))
 
         // When / Then
         assertDoesNotThrow { service.validate(request) }

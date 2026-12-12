@@ -211,4 +211,29 @@ class TransactionServiceTest {
             },
         )
     }
+
+    @Test
+    fun `Given an account and an amount When withdraw transaction is posted Then a debit snapshot for the withdraw operation is recorded`() {
+        // Given
+        val requestId = generateRequestId()
+        val amount = BigDecimal("1000")
+        val account = generateMainAccount()
+
+        // When
+        val result = service.postWithdrawTransaction(requestId, account.id, amount)
+
+        // Then
+        assertThat(result.requestId).isEqualTo(requestId)
+        verify(transactionSnapshotRepository).save(
+            argThat { snapshot: TransactionSnapshot ->
+                snapshot.type == TransactionType.DEBIT &&
+                    snapshot.accountId == account.id &&
+                    snapshot.amount == amount &&
+                    snapshot.operationType == OperationType.WITHDRAW &&
+                    snapshot.status == TransactionStatus.COMPLETED &&
+                    snapshot.requestId == requestId &&
+                    snapshot.timestamp == TIMESTAMP
+            },
+        )
+    }
 }

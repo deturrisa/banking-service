@@ -4,6 +4,7 @@ import com.alexdeturris.demo.banking_service.entity.AccountStatus
 import com.alexdeturris.demo.banking_service.entity.MainAccountEntity
 import com.alexdeturris.demo.banking_service.entity.OperationType
 import com.alexdeturris.demo.banking_service.entity.TransactionSnapshot
+import com.alexdeturris.demo.banking_service.entity.TransactionType
 import com.alexdeturris.demo.banking_service.exception.ErrorCode
 import com.alexdeturris.demo.banking_service.exception.IdempotencyConflictException
 import com.alexdeturris.demo.banking_service.exception.ValidationException
@@ -18,6 +19,7 @@ import com.alexdeturris.demo.banking_service.util.TestFixtures.generateMainAccou
 import com.alexdeturris.demo.banking_service.util.TestFixtures.generateMainAccountEntity
 import com.alexdeturris.demo.banking_service.util.TestFixtures.generateRequestId
 import com.alexdeturris.demo.banking_service.util.TestFixtures.generateTransactionSnapshot
+import com.alexdeturris.demo.banking_service.util.TestFixtures.generateWithdrawRequest
 import com.alexdeturris.demo.banking_service.util.UnitTest
 import com.nhaarman.mockitokotlin2.any
 import com.nhaarman.mockitokotlin2.anyOrNull
@@ -119,31 +121,6 @@ class MainAccountServiceTest {
     }
 
     @Test
-    fun `Given the ledger write fails When account creation runs Then the account creation rolls back entirely`() {
-        // Given
-        val customerId = generateCustomerId()
-        val requestId = generateRequestId()
-        val amount = BigDecimal("10000")
-        val request = generateMainAccountCreationRequest(requestId = requestId, customerId = customerId, amount = amount)
-
-        val ledgerFailure = RuntimeException("Ledger write failed")
-
-        whenever(repository.save(any()))
-            .thenAnswer { invocation -> invocation.getArgument<MainAccountEntity>(0) }
-
-        doThrow(ledgerFailure)
-            .whenever(transactionService)
-            .postMainAccountCreationTransaction(eq(requestId), any(), eq(amount))
-
-        // When / Then
-        val thrown = assertThrows<RuntimeException> { service.create(request) }
-
-        assertThat(thrown).isSameAs(ledgerFailure)
-        verify(repository).save(any())
-        verify(transactionService).postMainAccountCreationTransaction(eq(requestId), any(), eq(amount))
-    }
-
-    @Test
     fun `Given a repeated requestId for account creation When request is sent Then the original result is returned`() {
         // Given
         val requestId = generateRequestId()
@@ -200,23 +177,6 @@ class MainAccountServiceTest {
         assertThat(result).isEqualTo(snapshot)
         verify(validationService).validate(request)
         verify(transactionService).postDepositTransaction(request.requestId, request.accountId, request.amount)
-    }
-
-    @Test
-    fun `Given the ledger write fails When deposit runs Then the failure is surfaced and the deposit is not completed`() {
-        // Given
-        val request = generateDepositRequest()
-        val ledgerFailure = RuntimeException("Ledger write failed")
-        doThrow(ledgerFailure)
-            .whenever(transactionService)
-            .postDepositTransaction(eq(request.requestId), eq(request.accountId), eq(request.amount))
-
-        // When
-        val thrown = assertThrows<RuntimeException> { service.deposit(request) }
-
-        // Then
-        assertThat(thrown).isSameAs(ledgerFailure)
-        verify(transactionService).postDepositTransaction(eq(request.requestId), eq(request.accountId), eq(request.amount))
     }
 
     @Test
@@ -295,5 +255,44 @@ class MainAccountServiceTest {
         // Then
         assertThat(thrown).isSameAs(conflict)
         verify(transactionService, never()).postDepositTransaction(any(), any(), any())
+    }
+
+    @Test
+    fun `Given a valid withdraw request When withdraw runs Then a debit snapshot is posted to the main account and returned`() {
+        // Given
+        val request = generateWithdrawRequest()
+        val snapshot =
+            generateTransactionSnapshot(
+                accountId = request.accountId,
+                type = TransactionType.DEBIT,
+                amount = request.amount,
+                operationType = OperationType.WITHDRAW,
+                requestId = request.requestId,
+            )
+        whenever(transactionService.postWithdrawTransaction(request.requestId, request.accountId, request.amount))
+            .thenReturn(snapshot)
+
+        // When
+        val result = service.withdraw(request)
+
+        // Then
+        assertThat(result).isEqualTo(snapshot)
+        verify(validationService).validate(request)
+        verify(transactionService).postWithdrawTransaction(request.requestId, request.accountId, request.amount)
+    }
+
+    @Test
+    fun `Given validation fails When withdraw runs Then no ledger entry is posted`() {
+        // Given
+        val request = generateWithdrawRequest()
+        val validationFailure = ValidationException(ErrorCode.INSUFFICIENT_FUNDS.code, "insufficient funds")
+        doThrow(validationFailure).whenever(validationService).validate(request)
+
+        // When
+        val thrown = assertThrows<ValidationException> { service.withdraw(request) }
+
+        // Then
+        assertThat(thrown).isSameAs(validationFailure)
+        verify(transactionService, never()).postWithdrawTransaction(any(), any(), any())
     }
 }

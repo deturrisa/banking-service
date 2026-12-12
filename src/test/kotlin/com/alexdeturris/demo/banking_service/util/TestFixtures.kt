@@ -12,6 +12,7 @@ import com.alexdeturris.demo.banking_service.model.GoalAccountCloseRequest
 import com.alexdeturris.demo.banking_service.model.GoalAccountCreationRequest
 import com.alexdeturris.demo.banking_service.model.MainAccount
 import com.alexdeturris.demo.banking_service.model.MainAccountCreationRequest
+import com.alexdeturris.demo.banking_service.model.WithdrawRequest
 import java.math.BigDecimal
 import java.time.Instant
 import java.util.UUID
@@ -133,6 +134,20 @@ object TestFixtures {
         amount: BigDecimal = BigDecimal("1000"),
         clientTimestamp: Instant = Instant.now(),
     ) = DepositRequest(
+        requestId = requestId,
+        customerId = customerId,
+        accountId = accountId,
+        amount = amount,
+        clientTimestamp = clientTimestamp,
+    )
+
+    fun generateWithdrawRequest(
+        requestId: String = generateRequestId(),
+        customerId: String = generateCustomerId(),
+        accountId: UUID = UUID.randomUUID(),
+        amount: BigDecimal = BigDecimal("1000"),
+        clientTimestamp: Instant = Instant.now(),
+    ) = WithdrawRequest(
         requestId = requestId,
         customerId = customerId,
         accountId = accountId,

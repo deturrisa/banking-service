@@ -5,9 +5,9 @@ import java.time.Instant
 import java.util.UUID
 
 data class DepositRequest(
-    val requestId: String,
-    val customerId: String,
-    val accountId: UUID,
-    val amount: BigDecimal,
-    val clientTimestamp: Instant,
-)
+    override val requestId: String,
+    override val customerId: String,
+    override val accountId: UUID,
+    override val amount: BigDecimal,
+    override val clientTimestamp: Instant,
+) : TransactionRequest

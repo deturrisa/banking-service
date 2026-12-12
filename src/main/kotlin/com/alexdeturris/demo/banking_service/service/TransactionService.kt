@@ -62,6 +62,27 @@ class TransactionService(
             ).also { logger.info("Successfully posted transaction for operation ${OperationType.DEPOSIT}") }
     }
 
+    fun postWithdrawTransaction(
+        requestId: String,
+        accountId: UUID,
+        amount: BigDecimal,
+    ): TransactionSnapshot {
+        logger.info("Posting transaction for operation ${OperationType.WITHDRAW} with requestId: $requestId")
+        return transactionSnapshotRepository
+            .save(
+                TransactionSnapshot(
+                    id = UUID.randomUUID(),
+                    type = TransactionType.DEBIT,
+                    accountId = accountId,
+                    amount = amount,
+                    operationType = OperationType.WITHDRAW,
+                    status = TransactionStatus.COMPLETED,
+                    requestId = requestId,
+                    timestamp = clock.instant(),
+                ),
+            ).also { logger.info("Successfully posted transaction for operation ${OperationType.WITHDRAW}") }
+    }
+
     fun postGoalAccountCreationTransactions(
         requestId: String,
         account: GoalAccount,

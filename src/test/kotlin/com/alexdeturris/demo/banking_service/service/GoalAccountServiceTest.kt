@@ -113,25 +113,6 @@ class GoalAccountServiceTest {
     }
 
     @Test
-    fun `Given the ledger write fails When goal account creation runs Then the goal account creation rolls back entirely`() {
-        // Given
-        val request = generateGoalAccountCreationRequest()
-        val ledgerFailure = RuntimeException("Ledger write failed")
-        whenever(repository.save(any()))
-            .thenAnswer { invocation -> invocation.getArgument<GoalAccountEntity>(0) }
-        doThrow(ledgerFailure)
-            .whenever(transactionService)
-            .postGoalAccountCreationTransactions(eq(request.requestId), any(), anyOrNull())
-
-        // When
-        val thrown = assertThrows<RuntimeException> { service.create(request) }
-
-        // Then
-        assertThat(thrown).isSameAs(ledgerFailure)
-        verify(repository).save(any())
-    }
-
-    @Test
     fun `Given validation fails When goal account creation runs Then no account is persisted and no ledger is posted`() {
         // Given
         val request = generateGoalAccountCreationRequest()

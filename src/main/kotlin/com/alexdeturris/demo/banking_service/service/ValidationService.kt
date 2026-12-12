@@ -13,6 +13,7 @@ import com.alexdeturris.demo.banking_service.model.DepositRequest
 import com.alexdeturris.demo.banking_service.model.GoalAccountCloseRequest
 import com.alexdeturris.demo.banking_service.model.GoalAccountCreationRequest
 import com.alexdeturris.demo.banking_service.model.MainAccountCreationRequest
+import com.alexdeturris.demo.banking_service.model.WithdrawRequest
 import com.alexdeturris.demo.banking_service.repository.CustomerRepository
 import com.alexdeturris.demo.banking_service.repository.GoalAccountRepository
 import com.alexdeturris.demo.banking_service.repository.MainAccountRepository
@@ -59,11 +60,37 @@ class ValidationService(
             validateAmountPositive()
         }
 
+    fun validate(request: WithdrawRequest): Unit =
+        with(request) {
+            validateMainAccountOwnership(accountId, customerId)
+            validateAmountPositive()
+            validateSufficientBalanceForWithdraw()
+        }
+
     private fun DepositRequest.validateAmountPositive() {
         if (amount.signum() <= 0) {
             throw ValidationException(
                 errorCode = ErrorCode.INVALID_FIELD.code,
                 message = "Deposit amount '$amount' must be positive",
+            )
+        }
+    }
+
+    private fun WithdrawRequest.validateAmountPositive() {
+        if (amount.signum() <= 0) {
+            throw ValidationException(
+                errorCode = ErrorCode.INVALID_FIELD.code,
+                message = "Withdraw amount '$amount' must be positive",
+            )
+        }
+    }
+
+    private fun WithdrawRequest.validateSufficientBalanceForWithdraw() {
+        val balance = balanceService.getMainAccountBalance(accountId)
+        if (balance.compareTo(amount) < 0) {
+            throw ValidationException(
+                errorCode = ErrorCode.INSUFFICIENT_FUNDS.code,
+                message = "Main account '$accountId' balance $balance is insufficient for withdrawal $amount",
             )
         }
     }

@@ -6,6 +6,7 @@ import com.alexdeturris.demo.banking_service.entity.TransactionSnapshot
 import com.alexdeturris.demo.banking_service.model.DepositRequest
 import com.alexdeturris.demo.banking_service.model.MainAccount
 import com.alexdeturris.demo.banking_service.model.MainAccountCreationRequest
+import com.alexdeturris.demo.banking_service.model.WithdrawRequest
 import com.alexdeturris.demo.banking_service.repository.MainAccountRepository
 import com.alexdeturris.demo.banking_service.repository.TransactionSnapshotRepository
 import org.slf4j.LoggerFactory
@@ -61,12 +62,34 @@ class MainAccountService(
             )
         }
 
+    @Transactional
+    fun withdraw(request: WithdrawRequest): TransactionSnapshot =
+        with(request) {
+            logger.info("Withdrawal requested at: $clientTimestamp")
+            idempotentExecutor.execute(
+                requestId = requestId,
+                operationType = OperationType.WITHDRAW,
+                findCompleted = { findWithdrawByRequestId() },
+                action = {
+                    validateRequest()
+                    transactionService.postWithdrawTransaction(requestId, accountId, amount)
+                },
+            )
+        }
+
     private fun DepositRequest.findDepositByRequestId(): TransactionSnapshot? =
         transactionSnapshotRepository.findByRequestIdAndOperationType(requestId, OperationType.DEPOSIT)?.also {
             logger.warn("Duplicate requestId: $requestId, returning original result")
         }
 
+    private fun WithdrawRequest.findWithdrawByRequestId(): TransactionSnapshot? =
+        transactionSnapshotRepository.findByRequestIdAndOperationType(requestId, OperationType.WITHDRAW)?.also {
+            logger.warn("Duplicate requestId: $requestId, returning original result")
+        }
+
     private fun DepositRequest.validateRequest() = validationService.validate(this)
+
+    private fun WithdrawRequest.validateRequest() = validationService.validate(this)
 
     private fun MainAccountCreationRequest.findAccountByRequestId(): MainAccount? =
         repository.findByRequestId(requestId)?.let { existing ->
