@@ -40,11 +40,7 @@ class GoalAccountService(
                         .also { logger.info("Goal account successfully persisted to db") }
                         .run(GoalAccount::from)
                         .also { account ->
-                            if (denomination != currencyProperties.base) {
-                                logger.info(
-                                    "Goal account '${account.id}' is a foreign exchange account with denomination '$denomination'",
-                                )
-                            }
+                            mimicFxExchangeForFxGoalAccount()
                             transactionService.postGoalAccountCreationTransactions(
                                 requestId,
                                 account,
@@ -63,4 +59,12 @@ class GoalAccountService(
             logger.warn("Duplicate requestId: $requestId, returning original result")
             GoalAccount.from(existing)
         }
+
+    private fun GoalAccountCreationRequest.mimicFxExchangeForFxGoalAccount() {
+        if (denomination != currencyProperties.base) {
+            logger.info(
+                "Customer requested FX Goal Account, requesting FX Quote for denomination: '$denomination'",
+            )
+        }
+    }
 }
