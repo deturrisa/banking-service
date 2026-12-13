@@ -4,7 +4,6 @@ import com.alexdeturris.demo.banking_service.entity.AccountStatus
 import com.alexdeturris.demo.banking_service.entity.CustomerEntity
 import com.alexdeturris.demo.banking_service.entity.OperationType
 import com.alexdeturris.demo.banking_service.entity.TransactionSnapshot
-import com.alexdeturris.demo.banking_service.entity.TransactionStatus
 import com.alexdeturris.demo.banking_service.entity.TransactionType
 import com.alexdeturris.demo.banking_service.exception.ErrorCode
 import com.alexdeturris.demo.banking_service.exception.IdempotencyConflictException
@@ -198,7 +197,6 @@ class GoalAccountCloseIntegrationTest {
                     accountId = goalAccount.id,
                     amount = BigDecimal("1000"),
                     operationType = OperationType.DEPOSIT,
-                    status = TransactionStatus.COMPLETED,
                     requestId = request.requestId,
                     timestamp = TestFixtures.TIMESTAMP,
                 ),

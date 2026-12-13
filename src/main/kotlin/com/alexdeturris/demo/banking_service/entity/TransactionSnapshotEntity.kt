@@ -25,9 +25,6 @@ class TransactionSnapshot(
     @Enumerated(EnumType.STRING)
     @Column(name = "operation_type", nullable = false, length = 32, updatable = false)
     val operationType: OperationType,
-    @Enumerated(EnumType.STRING)
-    @Column(name = "status", nullable = false, length = 16)
-    val status: TransactionStatus,
     @Column(name = "request_id", length = 64, updatable = false)
     val requestId: String,
     @Column(name = "timestamp", nullable = false, updatable = false)
@@ -41,12 +38,6 @@ enum class OperationType {
     WITHDRAW,
     TRANSFER,
     CLOSE_GOAL_ACCOUNT,
-}
-
-enum class TransactionStatus {
-    COMPLETED,
-    FAILED,
-    REFUNDED,
 }
 
 enum class TransactionType {

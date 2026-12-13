@@ -3,7 +3,6 @@ package com.alexdeturris.demo.banking_service.integration
 import com.alexdeturris.demo.banking_service.entity.CustomerEntity
 import com.alexdeturris.demo.banking_service.entity.OperationType
 import com.alexdeturris.demo.banking_service.entity.TransactionSnapshot
-import com.alexdeturris.demo.banking_service.entity.TransactionStatus
 import com.alexdeturris.demo.banking_service.entity.TransactionType
 import com.alexdeturris.demo.banking_service.exception.ValidationException
 import com.alexdeturris.demo.banking_service.model.TransferRequest
@@ -93,7 +92,6 @@ class TransferIntegrationTest {
             assertThat(sourceSnapshot.id).isEqualTo(result.id)
             assertThat(sourceSnapshot.type).isEqualTo(TransactionType.DEBIT)
             assertThat(sourceSnapshot.operationType).isEqualTo(OperationType.TRANSFER)
-            assertThat(sourceSnapshot.status).isEqualTo(TransactionStatus.COMPLETED)
             assertThat(sourceSnapshot.amount).isEqualByComparingTo(BigDecimal("2500"))
             assertThat(sourceSnapshot.accountId).isEqualTo(mainAccount.id)
 
@@ -103,7 +101,6 @@ class TransferIntegrationTest {
                     .single { it.type == TransactionType.CREDIT }
             assertThat(destinationSnapshot.type).isEqualTo(TransactionType.CREDIT)
             assertThat(destinationSnapshot.operationType).isEqualTo(OperationType.TRANSFER)
-            assertThat(destinationSnapshot.status).isEqualTo(TransactionStatus.COMPLETED)
             assertThat(destinationSnapshot.amount).isEqualByComparingTo(BigDecimal("2500"))
             assertThat(destinationSnapshot.accountId).isEqualTo(goalAccount.id)
 
@@ -152,7 +149,6 @@ class TransferIntegrationTest {
             assertThat(sourceSnapshot.id).isEqualTo(result.id)
             assertThat(sourceSnapshot.type).isEqualTo(TransactionType.DEBIT)
             assertThat(sourceSnapshot.operationType).isEqualTo(OperationType.TRANSFER)
-            assertThat(sourceSnapshot.status).isEqualTo(TransactionStatus.COMPLETED)
             assertThat(sourceSnapshot.amount).isEqualByComparingTo(BigDecimal("2000"))
             assertThat(sourceSnapshot.accountId).isEqualTo(sourceGoalAccount.id)
 
@@ -162,7 +158,6 @@ class TransferIntegrationTest {
                     .single { it.type == TransactionType.CREDIT }
             assertThat(destinationSnapshot.type).isEqualTo(TransactionType.CREDIT)
             assertThat(destinationSnapshot.operationType).isEqualTo(OperationType.TRANSFER)
-            assertThat(destinationSnapshot.status).isEqualTo(TransactionStatus.COMPLETED)
             assertThat(destinationSnapshot.amount).isEqualByComparingTo(BigDecimal("2000"))
             assertThat(destinationSnapshot.accountId).isEqualTo(destinationGoalAccount.id)
 
@@ -204,7 +199,6 @@ class TransferIntegrationTest {
             assertThat(sourceSnapshot.id).isEqualTo(result.id)
             assertThat(sourceSnapshot.type).isEqualTo(TransactionType.DEBIT)
             assertThat(sourceSnapshot.operationType).isEqualTo(OperationType.TRANSFER)
-            assertThat(sourceSnapshot.status).isEqualTo(TransactionStatus.COMPLETED)
             assertThat(sourceSnapshot.amount).isEqualByComparingTo(BigDecimal("2000"))
             assertThat(sourceSnapshot.accountId).isEqualTo(goalAccount.id)
 
@@ -214,7 +208,6 @@ class TransferIntegrationTest {
                     .single { it.type == TransactionType.CREDIT }
             assertThat(destinationSnapshot.type).isEqualTo(TransactionType.CREDIT)
             assertThat(destinationSnapshot.operationType).isEqualTo(OperationType.TRANSFER)
-            assertThat(destinationSnapshot.status).isEqualTo(TransactionStatus.COMPLETED)
             assertThat(destinationSnapshot.amount).isEqualByComparingTo(BigDecimal("2000"))
             assertThat(destinationSnapshot.accountId).isEqualTo(mainAccount.id)
 
@@ -258,7 +251,6 @@ class TransferIntegrationTest {
                     accountId = goalAccount.id,
                     amount = BigDecimal("1"),
                     operationType = OperationType.TRANSFER,
-                    status = TransactionStatus.COMPLETED,
                     requestId = request.requestId,
                     timestamp = TestFixtures.TIMESTAMP,
                 ),

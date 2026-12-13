@@ -43,7 +43,6 @@ CREATE TABLE IF NOT EXISTS transaction_snapshot (
     account_id     UUID                     NOT NULL,
     amount         NUMERIC(19, 2)           NOT NULL,
     operation_type VARCHAR(32)              NOT NULL,
-    status         VARCHAR(16)              NOT NULL,
     request_id   VARCHAR(64),
     timestamp      TIMESTAMP WITH TIME ZONE NOT NULL,
     CONSTRAINT pk_transaction_snapshot PRIMARY KEY (id),
@@ -58,8 +57,7 @@ CREATE TABLE IF NOT EXISTS transaction_snapshot (
             'TRANSFER',
             'CLOSE_GOAL_ACCOUNT'
         )
-    ),
-    CONSTRAINT ck_transaction_snapshot_status CHECK (status IN ('COMPLETED', 'FAILED', 'REVERSED'))
+    )
 );
 
 CREATE INDEX IF NOT EXISTS idx_transaction_snapshot_account_id ON transaction_snapshot (account_id);

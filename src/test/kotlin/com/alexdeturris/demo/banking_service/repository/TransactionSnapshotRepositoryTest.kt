@@ -1,7 +1,6 @@
 package com.alexdeturris.demo.banking_service.repository
 
 import com.alexdeturris.demo.banking_service.entity.OperationType
-import com.alexdeturris.demo.banking_service.entity.TransactionStatus
 import com.alexdeturris.demo.banking_service.entity.TransactionType
 import com.alexdeturris.demo.banking_service.util.TestFixtures.generateRequestId
 import com.alexdeturris.demo.banking_service.util.TestFixtures.generateTransactionSnapshot
@@ -70,7 +69,6 @@ class TransactionSnapshotRepositoryTest {
                     accountId = accountId,
                     type = TransactionType.CREDIT,
                     operationType = OperationType.DEPOSIT,
-                    status = TransactionStatus.COMPLETED,
                 ),
             )
         val withdraw =
@@ -79,7 +77,6 @@ class TransactionSnapshotRepositoryTest {
                     accountId = accountId,
                     type = TransactionType.DEBIT,
                     operationType = OperationType.WITHDRAW,
-                    status = TransactionStatus.COMPLETED,
                 ),
             )
 

@@ -6,7 +6,6 @@ import com.alexdeturris.demo.banking_service.entity.GoalAccountEntity
 import com.alexdeturris.demo.banking_service.entity.MainAccountEntity
 import com.alexdeturris.demo.banking_service.entity.OperationType
 import com.alexdeturris.demo.banking_service.entity.TransactionSnapshot
-import com.alexdeturris.demo.banking_service.entity.TransactionStatus
 import com.alexdeturris.demo.banking_service.entity.TransactionType
 import com.alexdeturris.demo.banking_service.model.DepositRequest
 import com.alexdeturris.demo.banking_service.model.GoalAccountCloseRequest
@@ -97,7 +96,6 @@ object TestFixtures {
         accountId: UUID = generateMainAccount().id,
         amount: BigDecimal = BigDecimal("10000"),
         operationType: OperationType = OperationType.CREATE_MAIN_ACCOUNT,
-        status: TransactionStatus = TransactionStatus.COMPLETED,
         requestId: String = generateRequestId(),
         timestamp: Instant = TIMESTAMP,
     ) = TransactionSnapshot(
@@ -106,7 +104,6 @@ object TestFixtures {
         accountId = accountId,
         amount = amount,
         operationType = operationType,
-        status = status,
         requestId = requestId,
         timestamp = timestamp,
     )
