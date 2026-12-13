@@ -40,12 +40,13 @@ class AccountQueryService(
                 .values
                 .fold(BigDecimal.ZERO) { sum, balance -> sum.add(balance) }
         val total = mainBalance.add(goalBalance).toScale2()
-        logger.info("Total balance for customer '$customerId' is $total")
+        logger.info("Total balance computed for customer accounts")
         return total
     }
 
     @Transactional(readOnly = true)
     fun getAccounts(customerId: String): CustomerAccounts {
+        logger.debug("Assembling customer accounts")
         val mainAccount = getMainAccount(customerId)
         val goalAccounts = getGoalAccounts(customerId)
         val totalBalance =
@@ -56,11 +57,12 @@ class AccountQueryService(
             mainAccount = mainAccount,
             goalAccounts = goalAccounts,
             totalBalance = totalBalance,
-        )
+        ).also { logger.info("Customer accounts assembled") }
     }
 
     @Transactional(readOnly = true)
     fun getMainAccount(customerId: String): MainAccountResponse {
+        logger.debug("Fetching main account")
         val mainAccount = findMainAccount(customerId)
         return MainAccountResponse(
             mainAccount = MainAccount.from(mainAccount),
@@ -70,6 +72,7 @@ class AccountQueryService(
 
     @Transactional(readOnly = true)
     fun getGoalAccounts(customerId: String): List<GoalAccountResponse> {
+        logger.debug("Fetching goal accounts")
         val goalAccounts = goalAccountRepository.findAllByCustomerId(customerId)
         val balances = balanceService.getGoalAccountBalances(goalAccounts.map { it.id })
         return goalAccounts.map { goalAccount ->
@@ -85,6 +88,7 @@ class AccountQueryService(
         customerId: String,
         goalAccountId: UUID,
     ): GoalAccountResponse {
+        logger.debug("Fetching goal account: {}", goalAccountId)
         val goalAccount = findGoalAccount(goalAccountId)
         validationService.validateGoalAccountOwnership(goalAccount, customerId)
         return GoalAccountResponse(

@@ -20,6 +20,7 @@ import com.alexdeturris.demo.banking_service.model.WithdrawRequest
 import com.alexdeturris.demo.banking_service.repository.CustomerRepository
 import com.alexdeturris.demo.banking_service.repository.GoalAccountRepository
 import com.alexdeturris.demo.banking_service.repository.MainAccountRepository
+import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Service
 import java.math.BigDecimal
 import java.util.UUID
@@ -34,8 +35,11 @@ class ValidationService(
     private val balanceService: BalanceService,
     private val accountResolver: AccountTypeResolver,
 ) {
+    private val logger = LoggerFactory.getLogger(this::class.java)
+
     fun validate(request: MainAccountCreationRequest): Unit =
         with(request) {
+            logger.debug("Validating main account creation request")
             validateDenominationSupported(currencyProperties.mainAccountSupported)
             validateCustomerExists(customerId)
             validateCustomerHasNoMainAccount()
@@ -43,6 +47,7 @@ class ValidationService(
 
     fun validate(request: GoalAccountCreationRequest): Unit =
         with(request) {
+            logger.debug("Validating goal account creation request")
             validateAccountNameLength()
             validateDenominationSupported(currencyProperties.goalAccountSupported)
             validateCustomerExists(customerId)
@@ -53,6 +58,7 @@ class ValidationService(
 
     fun validate(request: GoalAccountCloseRequest): Unit =
         with(request) {
+            logger.debug("Validating goal account close request")
             val goalAccount = findGoalAccount(goalAccountId)
             validateGoalAccountOwnership(goalAccount, customerId)
             validateGoalAccountActive(goalAccount)
@@ -61,12 +67,14 @@ class ValidationService(
 
     fun validate(request: DepositRequest): Unit =
         with(request) {
+            logger.debug("Validating deposit request")
             validateMainAccountOwnership(accountId, customerId)
             validateAmountPositive()
         }
 
     fun validate(request: WithdrawRequest): Unit =
         with(request) {
+            logger.debug("Validating withdraw request")
             validateMainAccountOwnership(accountId, customerId)
             validateAmountPositive()
             validateMainAccountHasSufficientFunds(accountId, amount)
@@ -74,6 +82,7 @@ class ValidationService(
 
     fun validate(request: TransferRequest): Unit =
         with(request) {
+            logger.debug("Validating transfer request")
             validateCustomerExists(customerId)
             validateSourceAndDestinationAreDifferent()
             validateAmountPositive()
@@ -158,6 +167,7 @@ class ValidationService(
     ) {
         val balance = balanceService.getGoalAccountBalance(accountId)
         if (balance.compareTo(amount) < 0) {
+            logger.warn("Goal account {} has insufficient funds", accountId)
             throw ValidationException(
                 errorCode = ErrorCode.INSUFFICIENT_FUNDS.code,
                 message = "Goal account '$accountId' balance $balance is insufficient for $amount",
@@ -171,6 +181,7 @@ class ValidationService(
     ) {
         val balance = balanceService.getMainAccountBalance(accountId)
         if (balance.compareTo(amount) < 0) {
+            logger.warn("Main account {} has insufficient funds", accountId)
             throw ValidationException(
                 errorCode = ErrorCode.INSUFFICIENT_FUNDS.code,
                 message = "Main account '$accountId' balance $balance is insufficient for $amount",
@@ -198,6 +209,7 @@ class ValidationService(
 
     private fun MainAccountCreationRequest.validateCustomerHasNoMainAccount() {
         if (mainAccountRepository.existsByCustomerId(customerId)) {
+            logger.warn("Customer already has a main account")
             throw ValidationException(
                 errorCode = ErrorCode.CUSTOMER_ALREADY_HAS_MAIN_ACCOUNT.code,
                 message = "Customer '$customerId' already has a main account",
@@ -221,12 +233,14 @@ class ValidationService(
         customerId: String,
     ) {
         if (mainAccount.status != AccountStatus.ACTIVE) {
+            logger.warn("Main account {} is not active (status: {})", mainAccount.id, mainAccount.status)
             throw ValidationException(
                 errorCode = ErrorCode.MAIN_ACCOUNT_NOT_ACTIVE.code,
                 message = "Main account '${mainAccount.id}' is not active (status: ${mainAccount.status})",
             )
         }
         if (mainAccount.customerId != customerId) {
+            logger.warn("Main account {} does not belong to requesting customer", mainAccount.id)
             throw ValidationException(
                 errorCode = ErrorCode.MAIN_ACCOUNT_INVALID_OWNERSHIP.code,
                 message = "Main account '${mainAccount.id}' does not belong to customer '$customerId'",
@@ -237,6 +251,11 @@ class ValidationService(
     private fun GoalAccountCreationRequest.validateGoalAccountLimitNotReached() {
         val currentCount = goalAccountRepository.countByMainAccountIdAndStatus(mainAccountId, AccountStatus.ACTIVE)
         if (currentCount >= goalAccountProperties.limitPerMainAccount) {
+            logger.warn(
+                "Main account {} has reached its goal account limit of {}",
+                mainAccountId,
+                goalAccountProperties.limitPerMainAccount,
+            )
             throw ValidationException(
                 errorCode = ErrorCode.GOAL_ACCOUNT_LIMIT_REACHED.code,
                 message =
@@ -275,6 +294,7 @@ class ValidationService(
         customerId: String,
     ) {
         if (goalAccount.customerId != customerId) {
+            logger.warn("Goal account {} does not belong to requesting customer", goalAccount.id)
             throw ValidationException(
                 errorCode = ErrorCode.GOAL_ACCOUNT_INVALID_OWNERSHIP.code,
                 message = "Goal account '${goalAccount.id}' does not belong to customer '$customerId'",
@@ -284,6 +304,7 @@ class ValidationService(
 
     private fun validateGoalAccountActive(goalAccount: GoalAccountEntity) {
         if (goalAccount.status != AccountStatus.ACTIVE) {
+            logger.warn("Goal account {} is not active (status: {})", goalAccount.id, goalAccount.status)
             throw ValidationException(
                 errorCode = ErrorCode.GOAL_ACCOUNT_NOT_ACTIVE.code,
                 message = "Goal account '${goalAccount.id}' is not active (status: ${goalAccount.status})",
@@ -294,6 +315,7 @@ class ValidationService(
     private fun validateMainAccountActive(mainAccountId: UUID) {
         val mainAccount = findMainAccount(mainAccountId)
         if (mainAccount.status != AccountStatus.ACTIVE) {
+            logger.warn("Main account {} is not active (status: {})", mainAccount.id, mainAccount.status)
             throw ValidationException(
                 errorCode = ErrorCode.MAIN_ACCOUNT_NOT_ACTIVE.code,
                 message = "Main account '${mainAccount.id}' is not active (status: ${mainAccount.status})",
@@ -303,6 +325,7 @@ class ValidationService(
 
     fun validateCustomerExists(customerId: String) {
         if (!customerRepository.existsById(customerId)) {
+            logger.warn("Customer existence validation failed")
             throw RecordDoesNotExistException(
                 errorCode = ErrorCode.CUSTOMER_NOT_FOUND.code,
                 message = "Customer '$customerId' does not exist",

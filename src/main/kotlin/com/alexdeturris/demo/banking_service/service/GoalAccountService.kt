@@ -30,7 +30,7 @@ class GoalAccountService(
     @Transactional
     fun create(request: GoalAccountCreationRequest): GoalAccount =
         with(request) {
-            logger.info("Goal account creation requested at: $clientTimestamp")
+            logger.info("Goal account creation requested with requestId: {}", requestId)
             idempotentExecutor.execute(
                 requestId = requestId,
                 operationType = OperationType.CREATE_GOAL_ACCOUNT,
@@ -40,7 +40,7 @@ class GoalAccountService(
                     GoalAccountEntity
                         .from(request, clock.instant())
                         .run(repository::save)
-                        .also { logger.info("Goal account successfully persisted to db") }
+                        .also { logger.info("Goal account successfully persisted with requestId: {}", requestId) }
                         .run(GoalAccount::from)
                         .also { account ->
                             mimicFxExchangeForFxGoalAccount()
@@ -53,7 +53,7 @@ class GoalAccountService(
     @Transactional
     fun close(request: GoalAccountCloseRequest): GoalAccount =
         with(request) {
-            logger.info("Goal account close requested at: $clientTimestamp")
+            logger.info("Goal account close requested with requestId: {}", requestId)
             idempotentExecutor.execute(
                 requestId = requestId,
                 operationType = OperationType.CLOSE_GOAL_ACCOUNT,
@@ -69,7 +69,7 @@ class GoalAccountService(
                                     updatedAt = clock.instant()
                                 },
                             )
-                            logger.info("Goal account successfully closed")
+                            logger.info("Goal account successfully closed with requestId: {}", requestId)
                             GoalAccount.from(this)
                         }
                 },
@@ -80,7 +80,7 @@ class GoalAccountService(
 
     private fun GoalAccountCloseRequest.findClosedGoalAccountByRequestId(): GoalAccount? =
         repository.findByRequestId(requestId)?.let { existing ->
-            logger.warn("Duplicate requestId: $requestId, returning original result")
+            logger.warn("Duplicate requestId: {}, returning original result", requestId)
             GoalAccount.from(existing)
         }
 
@@ -95,19 +95,21 @@ class GoalAccountService(
 
     private fun GoalAccountCreationRequest.findGoalAccountByRequestId(): GoalAccount? =
         repository.findByRequestId(requestId)?.let { existing ->
-            logger.warn("Duplicate requestId: $requestId, returning original result")
+            logger.warn("Duplicate requestId: {}, returning original result", requestId)
             GoalAccount.from(existing)
         }
 
     private fun GoalAccountCreationRequest.mimicFxExchangeForFxGoalAccount() {
         if (denomination != currencyProperties.base) {
             logger.info(
-                "Customer requested FX Goal Account, requesting FX Quote for denomination: '$denomination'",
+                "FX goal account requested, requesting FX Quote for denomination: {}",
+                denomination,
             )
         }
     }
 
     private fun GoalAccountCloseRequest.postGoalAccountCloseSweepTransactions(goalAccount: GoalAccountEntity) {
+        logger.debug("Sweeping goal account balance to main account: {}", goalAccount.mainAccountId)
         val balance = balanceService.getGoalAccountBalance(goalAccountId)
         transactionService.postGoalAccountCloseSweepTransactions(
             requestId,

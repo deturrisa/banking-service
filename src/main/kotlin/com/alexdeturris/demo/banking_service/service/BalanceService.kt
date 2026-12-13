@@ -4,6 +4,7 @@ import com.alexdeturris.demo.banking_service.entity.TransactionSnapshot
 import com.alexdeturris.demo.banking_service.entity.TransactionType
 import com.alexdeturris.demo.banking_service.repository.TransactionSnapshotRepository
 import com.alexdeturris.demo.banking_service.util.toScale2
+import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Service
 import java.math.BigDecimal
 import java.util.UUID
@@ -12,14 +13,24 @@ import java.util.UUID
 class BalanceService(
     private val transactionSnapshotRepository: TransactionSnapshotRepository,
 ) {
-    fun getMainAccountBalance(mainAccountId: UUID): BigDecimal =
-        balanceOf(transactionSnapshotRepository.findAllByAccountId(mainAccountId))
+    private val logger = LoggerFactory.getLogger(this::class.java)
 
-    fun getGoalAccountBalance(goalAccountId: UUID): BigDecimal =
-        balanceOf(transactionSnapshotRepository.findAllByAccountId(goalAccountId))
+    fun getMainAccountBalance(mainAccountId: UUID): BigDecimal {
+        logger.debug("Deriving balance for main account: {}", mainAccountId)
+        return balanceOf(transactionSnapshotRepository.findAllByAccountId(mainAccountId))
+    }
+
+    fun getGoalAccountBalance(goalAccountId: UUID): BigDecimal {
+        logger.debug("Deriving balance for goal account: {}", goalAccountId)
+        return balanceOf(transactionSnapshotRepository.findAllByAccountId(goalAccountId))
+    }
 
     fun getGoalAccountBalances(goalAccountIds: List<UUID>): Map<UUID, BigDecimal> {
-        if (goalAccountIds.isEmpty()) return emptyMap()
+        if (goalAccountIds.isEmpty()) {
+            logger.debug("No goal accounts supplied, returning empty balances")
+            return emptyMap()
+        }
+        logger.debug("Deriving balances for {} goal accounts", goalAccountIds.size)
         val balancesByAccount =
             transactionSnapshotRepository
                 .findAllByAccountIdIn(goalAccountIds)

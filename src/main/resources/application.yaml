@@ -10,6 +10,10 @@ spring:
     hibernate:
       ddl-auto: validate
 
+logging:
+  level:
+    root: ${BANKING_LOGGING_LEVEL:INFO}
+
 banking:
   goal-account:
     limit-per-main-account: ${BANKING_GOAL_ACCOUNT_LIMIT_PER_MAIN_ACCOUNT:3}

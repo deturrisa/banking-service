@@ -22,7 +22,7 @@ class TransferService(
     @Transactional
     fun transfer(request: TransferRequest): TransactionSnapshot =
         with(request) {
-            logger.info("Transfer requested at: $clientTimestamp")
+            logger.info("Transfer requested with requestId: {}", requestId)
             idempotentExecutor.execute(
                 requestId = requestId,
                 operationType = OperationType.TRANSFER,
@@ -30,6 +30,7 @@ class TransferService(
                 action = {
                     accountTypeResolver.lock(sourceAccountId)
                     validationService.validate(request)
+                    logger.debug("Transfer validated for requestId: {}", requestId)
                     mimicFxExchangeForFxTransfer(destinationDenomination())
                     transactionService.postTransferTransactions(
                         requestId,
@@ -46,13 +47,14 @@ class TransferService(
 
     private fun TransferRequest.findTransferByRequestId(): TransactionSnapshot? =
         transactionSnapshotRepository.findByRequestIdAndOperationType(requestId, OperationType.TRANSFER)?.also {
-            logger.warn("Duplicate requestId: $requestId, returning original result")
+            logger.warn("Duplicate requestId: {}, returning original result", requestId)
         }
 
     private fun TransferRequest.mimicFxExchangeForFxTransfer(destinationDenomination: String?) {
         if (denomination != destinationDenomination) {
             logger.info(
-                "Customer requested FX transfer, requesting FX Quote for denomination: '$denomination'",
+                "FX transfer requested, requesting FX Quote for denomination: {}",
+                denomination,
             )
         }
     }

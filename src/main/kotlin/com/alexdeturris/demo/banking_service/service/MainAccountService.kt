@@ -28,7 +28,7 @@ class MainAccountService(
     @Transactional
     fun create(request: MainAccountCreationRequest): MainAccount =
         with(request) {
-            logger.info("Account creation requested at: $clientTimestamp")
+            logger.info("Main account creation requested with requestId: {}", requestId)
             idempotentExecutor.execute(
                 requestId = requestId,
                 operationType = OperationType.CREATE_MAIN_ACCOUNT,
@@ -40,7 +40,7 @@ class MainAccountService(
                     MainAccountEntity
                         .from(request, clock.instant())
                         .run(repository::save)
-                        .also { logger.info("Account successfully persisted to db") }
+                        .also { logger.info("Main account successfully persisted with requestId: {}", requestId) }
                         .run(MainAccount::from)
                         .also { transactionService.postMainAccountCreationTransaction(requestId, it, amount) }
                 },
@@ -50,7 +50,7 @@ class MainAccountService(
     @Transactional
     fun deposit(request: DepositRequest): TransactionSnapshot =
         with(request) {
-            logger.info("Deposit requested at: $clientTimestamp")
+            logger.info("Deposit requested with requestId: {}", requestId)
             idempotentExecutor.execute(
                 requestId = requestId,
                 operationType = OperationType.DEPOSIT,
@@ -65,7 +65,7 @@ class MainAccountService(
     @Transactional
     fun withdraw(request: WithdrawRequest): TransactionSnapshot =
         with(request) {
-            logger.info("Withdrawal requested at: $clientTimestamp")
+            logger.info("Withdrawal requested with requestId: {}", requestId)
             idempotentExecutor.execute(
                 requestId = requestId,
                 operationType = OperationType.WITHDRAW,
@@ -79,12 +79,12 @@ class MainAccountService(
 
     private fun DepositRequest.findDepositByRequestId(): TransactionSnapshot? =
         transactionSnapshotRepository.findByRequestIdAndOperationType(requestId, OperationType.DEPOSIT)?.also {
-            logger.warn("Duplicate requestId: $requestId, returning original result")
+            logger.warn("Duplicate requestId: {}, returning original result", requestId)
         }
 
     private fun WithdrawRequest.findWithdrawByRequestId(): TransactionSnapshot? =
         transactionSnapshotRepository.findByRequestIdAndOperationType(requestId, OperationType.WITHDRAW)?.also {
-            logger.warn("Duplicate requestId: $requestId, returning original result")
+            logger.warn("Duplicate requestId: {}, returning original result", requestId)
         }
 
     private fun DepositRequest.validateRequest() = validationService.validate(this)
@@ -93,7 +93,7 @@ class MainAccountService(
 
     private fun MainAccountCreationRequest.findAccountByRequestId(): MainAccount? =
         repository.findByRequestId(requestId)?.let { existing ->
-            logger.warn("Duplicate requestId: $requestId, returning original result")
+            logger.warn("Duplicate requestId: {}, returning original result", requestId)
             MainAccount.from(existing)
         }
 

@@ -27,6 +27,11 @@ class TransactionService(
         amount: BigDecimal?,
     ) {
         logger.info("Posting transaction for operation ${OperationType.CREATE_MAIN_ACCOUNT} with requestId: $requestId")
+        logger.debug(
+            "Persisting {} snapshot for account: {}",
+            TransactionType.CREDIT,
+            account.id,
+        )
         transactionSnapshotRepository.save(
             TransactionSnapshot(
                 id = UUID.randomUUID(),
@@ -48,6 +53,11 @@ class TransactionService(
         amount: BigDecimal,
     ): TransactionSnapshot {
         logger.info("Posting transaction for operation ${OperationType.DEPOSIT} with requestId: $requestId")
+        logger.debug(
+            "Persisting {} snapshot for account: {}",
+            TransactionType.CREDIT,
+            accountId,
+        )
         return transactionSnapshotRepository
             .save(
                 TransactionSnapshot(
@@ -69,6 +79,11 @@ class TransactionService(
         amount: BigDecimal,
     ): TransactionSnapshot {
         logger.info("Posting transaction for operation ${OperationType.WITHDRAW} with requestId: $requestId")
+        logger.debug(
+            "Persisting {} snapshot for account: {}",
+            TransactionType.DEBIT,
+            accountId,
+        )
         return transactionSnapshotRepository
             .save(
                 TransactionSnapshot(
@@ -93,6 +108,11 @@ class TransactionService(
             "Posting transactions for operation ${OperationType.CREATE_GOAL_ACCOUNT} with requestId: $requestId",
         )
         val normalizedAmount = amount?.toScale2()
+        logger.debug(
+            "Persisting {} snapshot for account: {}",
+            TransactionType.CREDIT,
+            account.id,
+        )
         val credit =
             TransactionSnapshot(
                 id = UUID.randomUUID(),
@@ -104,6 +124,13 @@ class TransactionService(
                 requestId = requestId,
                 timestamp = clock.instant(),
             )
+        normalizedAmount?.let {
+            logger.debug(
+                "Persisting {} snapshot for account: {}",
+                TransactionType.DEBIT,
+                account.mainAccountId,
+            )
+        }
         val debit =
             normalizedAmount?.let {
                 TransactionSnapshot(
@@ -127,6 +154,16 @@ class TransactionService(
         amount: BigDecimal,
     ): TransactionSnapshot {
         logger.info("Posting transactions for operation ${OperationType.TRANSFER} with requestId: $requestId")
+        logger.debug(
+            "Persisting {} snapshot for source account: {}",
+            TransactionType.DEBIT,
+            sourceAccountId,
+        )
+        logger.debug(
+            "Persisting {} snapshot for destination account: {}",
+            TransactionType.CREDIT,
+            destinationAccountId,
+        )
         val transactionSnapshots =
             listOf(
                 TransactionSnapshot(
@@ -160,6 +197,16 @@ class TransactionService(
         amount: BigDecimal,
     ) {
         logger.info("Posting transactions for operation ${OperationType.CLOSE_GOAL_ACCOUNT} with requestId: $requestId")
+        logger.debug(
+            "Persisting {} snapshot for goal account: {}",
+            TransactionType.DEBIT,
+            goalAccountId,
+        )
+        logger.debug(
+            "Persisting {} snapshot for main account: {}",
+            TransactionType.CREDIT,
+            mainAccountId,
+        )
         transactionSnapshotRepository.saveAll(
             listOf(
                 TransactionSnapshot(
