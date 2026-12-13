@@ -35,7 +35,7 @@ class UnhappyPathDemoRunner(
 
         console.banner(
             "Starting unhappy path demo",
-            "Every case below is rejected by the domain, later cases reuse the accounts the earlier cases opened",
+            "every case is rejected by the domain, later cases reuse the accounts the earlier cases opened",
         )
 
         val nadiaCreationRequestId = overdraftWithdrawalIsRejected()

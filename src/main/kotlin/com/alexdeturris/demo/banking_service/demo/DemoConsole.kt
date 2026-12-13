@@ -19,6 +19,7 @@ class DemoConsole {
         number: Int,
         label: String,
     ) {
+        Thread.sleep(CASE_PAUSE_MILLIS)
         println()
         println(RULE)
         println("CASE $number: $label")
@@ -36,3 +37,4 @@ class DemoConsole {
 private const val RULE_WIDTH = 78
 private val RULE = "=".repeat(RULE_WIDTH)
 private const val LABEL_WIDTH = 9
+private const val CASE_PAUSE_MILLIS = 1000L

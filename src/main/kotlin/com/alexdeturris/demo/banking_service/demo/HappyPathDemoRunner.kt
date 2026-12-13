@@ -29,8 +29,8 @@ class HappyPathDemoRunner(
         if (HAPPY_FLAG !in args) return
 
         console.banner(
-            "Starting Alex's banking-service application",
-            "Happy path demo, every step runs against the seeded demo customers",
+            "Happy path demo",
+            "every step runs against the seeded demo customers",
         )
 
         val customer = DemoCustomers.ariaWhitfield
