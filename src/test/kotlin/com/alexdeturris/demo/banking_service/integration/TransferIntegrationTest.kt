@@ -1,18 +1,21 @@
 package com.alexdeturris.demo.banking_service.integration
 
+import com.alexdeturris.demo.banking_service.entity.CustomerEntity
 import com.alexdeturris.demo.banking_service.entity.OperationType
 import com.alexdeturris.demo.banking_service.entity.TransactionType
 import com.alexdeturris.demo.banking_service.exception.ErrorCode
 import com.alexdeturris.demo.banking_service.exception.ValidationException
-import com.alexdeturris.demo.banking_service.model.DepositRequest
 import com.alexdeturris.demo.banking_service.model.GoalAccountCreationRequest
 import com.alexdeturris.demo.banking_service.model.MainAccountCreationRequest
 import com.alexdeturris.demo.banking_service.model.TransferRequest
+import com.alexdeturris.demo.banking_service.repository.CustomerRepository
 import com.alexdeturris.demo.banking_service.repository.TransactionSnapshotRepository
 import com.alexdeturris.demo.banking_service.service.BalanceService
 import com.alexdeturris.demo.banking_service.service.GoalAccountService
 import com.alexdeturris.demo.banking_service.service.MainAccountService
 import com.alexdeturris.demo.banking_service.service.TransferService
+import com.alexdeturris.demo.banking_service.util.TestFixtures
+import com.alexdeturris.demo.banking_service.util.TestFixtures.generateCustomerId
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
@@ -43,10 +46,15 @@ class TransferIntegrationTest {
     @Autowired
     private lateinit var transactionSnapshotRepository: TransactionSnapshotRepository
 
+    @Autowired
+    private lateinit var customerRepository: CustomerRepository
+
     @Test
     @Transactional
     fun `Given main to goal When transfer runs Then balances move and two transfer legs are written`() {
-        val customerId = seededCustomerId()
+        val customerId = generateCustomerId()
+        arrangeCustomer(customerId)
+
         val main =
             mainAccountService.create(
                 MainAccountCreationRequest(
@@ -92,7 +100,9 @@ class TransferIntegrationTest {
     @Test
     @Transactional
     fun `Given insufficient funds When transfer runs Then no transfer legs are written`() {
-        val customerId = seededCustomerId()
+        val customerId = generateCustomerId()
+        arrangeCustomer(customerId)
+
         val main =
             mainAccountService.create(
                 MainAccountCreationRequest(
@@ -138,7 +148,9 @@ class TransferIntegrationTest {
 
     @Test
     fun `Given concurrent transfers from the same source When both run Then only one succeeds and balance never goes negative`() {
-        val customerId = seededCustomerId()
+        val customerId = generateCustomerId()
+        arrangeCustomer(customerId)
+
         val main =
             mainAccountService.create(
                 MainAccountCreationRequest(
@@ -218,5 +230,14 @@ class TransferIntegrationTest {
         assertThat(balanceService.getMainAccountBalance(main.id)).isEqualByComparingTo("20")
     }
 
-    private fun seededCustomerId(): String = "cust000001"
+    private fun arrangeCustomer(customerId: String) {
+        customerRepository.save(
+            CustomerEntity(
+                id = customerId,
+                name = "Transfer Integration Customer",
+                createdAt = TestFixtures.TIMESTAMP,
+                updatedAt = TestFixtures.TIMESTAMP,
+            ),
+        )
+    }
 }
