@@ -18,6 +18,7 @@ import com.alexdeturris.demo.banking_service.repository.CustomerRepository
 import com.alexdeturris.demo.banking_service.repository.GoalAccountRepository
 import com.alexdeturris.demo.banking_service.repository.MainAccountRepository
 import org.springframework.stereotype.Service
+import java.math.BigDecimal
 import java.util.UUID
 
 @Service
@@ -64,7 +65,7 @@ class ValidationService(
         with(request) {
             validateMainAccountOwnership(accountId, customerId)
             validateAmountPositive()
-            validateSufficientBalanceForWithdraw()
+            validateMainAccountHasSufficientFunds(accountId, amount)
         }
 
     private fun DepositRequest.validateAmountPositive() {
@@ -85,12 +86,15 @@ class ValidationService(
         }
     }
 
-    private fun WithdrawRequest.validateSufficientBalanceForWithdraw() {
+    private fun validateMainAccountHasSufficientFunds(
+        accountId: UUID,
+        amount: BigDecimal,
+    ) {
         val balance = balanceService.getMainAccountBalance(accountId)
         if (balance.compareTo(amount) < 0) {
             throw ValidationException(
                 errorCode = ErrorCode.INSUFFICIENT_FUNDS.code,
-                message = "Main account '$accountId' balance $balance is insufficient for withdrawal $amount",
+                message = "Main account '$accountId' balance $balance is insufficient for $amount",
             )
         }
     }
@@ -164,13 +168,7 @@ class ValidationService(
                 message = "Initial balance '$initial' must not be negative",
             )
         }
-        val balance = balanceService.getMainAccountBalance(mainAccountId)
-        if (balance.compareTo(initial) < 0) {
-            throw ValidationException(
-                errorCode = ErrorCode.INSUFFICIENT_FUNDS.code,
-                message = "Main account '$mainAccountId' balance $balance is insufficient for initial balance $initial",
-            )
-        }
+        validateMainAccountHasSufficientFunds(mainAccountId, initial)
     }
 
     private fun findMainAccount(mainAccountId: UUID): MainAccountEntity =
