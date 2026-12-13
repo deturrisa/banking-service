@@ -23,7 +23,7 @@ class MainAccountEntity(
     @Column(name = "customer_id", nullable = false, updatable = false)
     val customerId: String,
     @Column(name = "account_number", nullable = false, length = 34)
-    val accountNumber: String, // TODO replace with luhn algorithm
+    val accountNumber: String,
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false, length = 16)
     val status: AccountStatus,
@@ -40,11 +40,12 @@ class MainAccountEntity(
         fun from(
             request: MainAccountCreationRequest,
             timestamp: Instant,
+            accountNumber: String,
         ) = with(request) {
             MainAccountEntity(
                 id = UUID.randomUUID(),
                 customerId = customerId,
-                accountNumber = UUID.randomUUID().toString().replace("-", ""),
+                accountNumber = accountNumber,
                 status = AccountStatus.ACTIVE,
                 denomination = denomination,
                 requestId = requestId,

@@ -1,5 +1,6 @@
 package com.alexdeturris.demo.banking_service.service
 
+import com.alexdeturris.demo.banking_service.component.AccountNumberGenerator
 import com.alexdeturris.demo.banking_service.entity.MainAccountEntity
 import com.alexdeturris.demo.banking_service.entity.OperationType
 import com.alexdeturris.demo.banking_service.entity.TransactionSnapshot
@@ -22,6 +23,7 @@ class MainAccountService(
     private val validationService: ValidationService,
     private val idempotentExecutor: IdempotentExecutor,
     private val transactionSnapshotRepository: TransactionSnapshotRepository,
+    private val accountNumberGenerator: AccountNumberGenerator,
 ) {
     private val logger = LoggerFactory.getLogger(this::class.java)
 
@@ -38,7 +40,7 @@ class MainAccountService(
                 action = {
                     validateRequest()
                     MainAccountEntity
-                        .from(request, clock.instant())
+                        .from(request, clock.instant(), accountNumberGenerator.generate())
                         .run(repository::save)
                         .also { logger.info("Account successfully persisted to db") }
                         .run(MainAccount::from)

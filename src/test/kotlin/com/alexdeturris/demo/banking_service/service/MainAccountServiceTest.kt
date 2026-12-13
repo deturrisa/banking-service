@@ -1,5 +1,6 @@
 package com.alexdeturris.demo.banking_service.service
 
+import com.alexdeturris.demo.banking_service.component.AccountNumberGenerator
 import com.alexdeturris.demo.banking_service.entity.AccountStatus
 import com.alexdeturris.demo.banking_service.entity.MainAccountEntity
 import com.alexdeturris.demo.banking_service.entity.OperationType
@@ -38,6 +39,8 @@ import java.time.Clock
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
+private const val GENERATED_ACCOUNT_NUMBER = "4539578763621486"
+
 @UnitTest
 class MainAccountServiceTest {
     private val clock: Clock = mock()
@@ -52,6 +55,8 @@ class MainAccountServiceTest {
 
     private val transactionSnapshotRepository: TransactionSnapshotRepository = mock()
 
+    private val accountNumberGenerator: AccountNumberGenerator = mock()
+
     private val service: MainAccountService by lazy {
         MainAccountService(
             clock = clock,
@@ -60,12 +65,14 @@ class MainAccountServiceTest {
             validationService = validationService,
             idempotentExecutor = idempotentExecutor,
             transactionSnapshotRepository = transactionSnapshotRepository,
+            accountNumberGenerator = accountNumberGenerator,
         )
     }
 
     @BeforeEach
     fun setup() {
         whenever(clock.instant()).thenReturn(TIMESTAMP)
+        whenever(accountNumberGenerator.generate()).thenReturn(GENERATED_ACCOUNT_NUMBER)
         whenever(idempotentExecutor.execute<MainAccount>(any(), any(), any(), any()))
             .thenAnswer { invocation -> invocation.getArgument<() -> MainAccount>(3).invoke() }
     }
@@ -84,7 +91,7 @@ class MainAccountServiceTest {
         service.create(request).run {
             // Then
             assertTrue(id.toString().isNotEmpty())
-            assertTrue(accountNumber.isNotEmpty())
+            assertThat(accountNumber).isEqualTo(GENERATED_ACCOUNT_NUMBER)
             assertThat(status).isEqualTo(AccountStatus.ACTIVE)
             assertEquals(customerId, customerId)
             assertEquals(AccountStatus.ACTIVE, status)
@@ -108,7 +115,7 @@ class MainAccountServiceTest {
         service.create(request).run {
             // Then
             assertTrue(id.toString().isNotEmpty())
-            assertTrue(accountNumber.isNotEmpty())
+            assertThat(accountNumber).isEqualTo(GENERATED_ACCOUNT_NUMBER)
             assertThat(status).isEqualTo(AccountStatus.ACTIVE)
             assertEquals(customerId, customerId)
             assertEquals(AccountStatus.ACTIVE, status)

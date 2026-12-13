@@ -1,5 +1,6 @@
 package com.alexdeturris.demo.banking_service.repository
 
+import com.alexdeturris.demo.banking_service.component.AccountNumberGenerator
 import com.alexdeturris.demo.banking_service.entity.CustomerEntity
 import com.alexdeturris.demo.banking_service.entity.MainAccountEntity
 import com.alexdeturris.demo.banking_service.listener.MainAccountEntityListener
@@ -14,6 +15,8 @@ import org.springframework.context.annotation.Import
 @DataJpaTest
 @Import(MainAccountEntityListener::class)
 class MainAccountRepositoryTest {
+    private val accountNumberGenerator = AccountNumberGenerator()
+
     @Autowired
     private lateinit var mainAccountRepository: MainAccountRepository
 
@@ -25,7 +28,7 @@ class MainAccountRepositoryTest {
         // Given
         val request = generateMainAccountCreationRequest()
         `Arrange customer in db`(request.customerId)
-        val saved = mainAccountRepository.save(MainAccountEntity.from(request, TIMESTAMP))
+        val saved = mainAccountRepository.save(MainAccountEntity.from(request, TIMESTAMP, accountNumberGenerator.generate()))
 
         // When
         val result = mainAccountRepository.findByRequestId(request.requestId)
@@ -42,7 +45,7 @@ class MainAccountRepositoryTest {
         // Given
         val request = generateMainAccountCreationRequest()
         `Arrange customer in db`(request.customerId)
-        val saved = mainAccountRepository.save(MainAccountEntity.from(request, TIMESTAMP))
+        val saved = mainAccountRepository.save(MainAccountEntity.from(request, TIMESTAMP, accountNumberGenerator.generate()))
 
         // When
         val result = mainAccountRepository.findByCustomerId(request.customerId)
@@ -58,7 +61,7 @@ class MainAccountRepositoryTest {
         // Given
         val request = generateMainAccountCreationRequest()
         `Arrange customer in db`(request.customerId)
-        mainAccountRepository.save(MainAccountEntity.from(request, TIMESTAMP))
+        mainAccountRepository.save(MainAccountEntity.from(request, TIMESTAMP, accountNumberGenerator.generate()))
 
         // When
         val result = mainAccountRepository.existsByCustomerId(request.customerId)

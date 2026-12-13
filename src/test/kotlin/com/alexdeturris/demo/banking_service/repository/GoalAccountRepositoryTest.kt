@@ -1,5 +1,6 @@
 package com.alexdeturris.demo.banking_service.repository
 
+import com.alexdeturris.demo.banking_service.component.AccountNumberGenerator
 import com.alexdeturris.demo.banking_service.entity.AccountStatus
 import com.alexdeturris.demo.banking_service.entity.CustomerEntity
 import com.alexdeturris.demo.banking_service.entity.MainAccountEntity
@@ -17,6 +18,8 @@ import org.springframework.context.annotation.Import
 @DataJpaTest
 @Import(MainAccountEntityListener::class)
 class GoalAccountRepositoryTest {
+    private val accountNumberGenerator = AccountNumberGenerator()
+
     @Autowired
     private lateinit var goalAccountRepository: GoalAccountRepository
 
@@ -31,7 +34,7 @@ class GoalAccountRepositoryTest {
         // Given
         val request = generateMainAccountCreationRequest()
         `Arrange customer in db`(request.customerId)
-        val mainAccount = mainAccountRepository.save(MainAccountEntity.from(request, TIMESTAMP))
+        val mainAccount = mainAccountRepository.save(MainAccountEntity.from(request, TIMESTAMP, accountNumberGenerator.generate()))
         val activeGoal =
             goalAccountRepository.save(
                 TestFixtures.generateGoalAccountEntity(
@@ -60,7 +63,7 @@ class GoalAccountRepositoryTest {
         // Given
         val request = generateMainAccountCreationRequest()
         `Arrange customer in db`(request.customerId)
-        val mainAccount = mainAccountRepository.save(MainAccountEntity.from(request, TIMESTAMP))
+        val mainAccount = mainAccountRepository.save(MainAccountEntity.from(request, TIMESTAMP, accountNumberGenerator.generate()))
         val firstGoal =
             goalAccountRepository.save(
                 TestFixtures.generateGoalAccountEntity(
@@ -87,7 +90,7 @@ class GoalAccountRepositoryTest {
         // Given
         val request = generateMainAccountCreationRequest()
         `Arrange customer in db`(request.customerId)
-        val mainAccount = mainAccountRepository.save(MainAccountEntity.from(request, TIMESTAMP))
+        val mainAccount = mainAccountRepository.save(MainAccountEntity.from(request, TIMESTAMP, accountNumberGenerator.generate()))
         val goalRequest = generateGoalAccountCreationRequest(mainAccountId = mainAccount.id)
         goalAccountRepository.save(TestFixtures.generateGoalAccountEntity(request = goalRequest))
 
