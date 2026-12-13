@@ -1,5 +1,6 @@
 package com.alexdeturris.demo.banking_service.service
 
+import com.alexdeturris.demo.banking_service.component.AccountTypeResolver
 import com.alexdeturris.demo.banking_service.config.CurrencyProperties
 import com.alexdeturris.demo.banking_service.config.GoalAccountProperties
 import com.alexdeturris.demo.banking_service.entity.AccountStatus
@@ -13,6 +14,7 @@ import com.alexdeturris.demo.banking_service.model.DepositRequest
 import com.alexdeturris.demo.banking_service.model.GoalAccountCloseRequest
 import com.alexdeturris.demo.banking_service.model.GoalAccountCreationRequest
 import com.alexdeturris.demo.banking_service.model.MainAccountCreationRequest
+import com.alexdeturris.demo.banking_service.model.ResolvedAccount
 import com.alexdeturris.demo.banking_service.model.TransferRequest
 import com.alexdeturris.demo.banking_service.model.WithdrawRequest
 import com.alexdeturris.demo.banking_service.repository.CustomerRepository
@@ -30,6 +32,7 @@ class ValidationService(
     private val goalAccountProperties: GoalAccountProperties,
     private val currencyProperties: CurrencyProperties,
     private val balanceService: BalanceService,
+    private val accountResolver: AccountTypeResolver,
 ) {
     fun validate(request: MainAccountCreationRequest): Unit =
         with(request) {
@@ -74,8 +77,8 @@ class ValidationService(
             validateCustomerExists(customerId)
             validateSourceAndDestinationAreDifferent()
             validateAmountPositive()
-            validateTransferAccount(sourceAccountId, customerId)
-            validateTransferAccount(destinationAccountId, customerId)
+            resolveTransferAccount(sourceAccountId, customerId)
+            resolveTransferAccount(destinationAccountId, customerId)
             validateMainAccountHasSufficientFunds(sourceAccountId, amount)
         }
 
@@ -115,23 +118,27 @@ class ValidationService(
         }
     }
 
-    private fun validateTransferAccount(
+    private fun resolveTransferAccount(
         accountId: UUID,
         customerId: String,
     ) {
-        val mainAccount = mainAccountRepository.findById(accountId).orElse(null)
-        if (mainAccount != null) {
-            validateMainAccountOwnership(accountId, customerId)
-            return
-        }
-        val goalAccount =
-            goalAccountRepository.findById(accountId).orElse(null)
-                ?: throw RecordDoesNotExistException(
+        when (val resolvedAccount = accountResolver.resolve(accountId)) {
+            is ResolvedAccount.Main -> {
+                validateMainAccountOwnership(resolvedAccount.account, customerId)
+            }
+
+            is ResolvedAccount.Goal -> {
+                validateGoalAccountOwnership(resolvedAccount.account, customerId)
+                validateGoalAccountActive(resolvedAccount.account)
+            }
+
+            null -> {
+                throw RecordDoesNotExistException(
                     errorCode = ErrorCode.ACCOUNT_NOT_FOUND.code,
                     message = "Account '$accountId' does not exist",
                 )
-        validateGoalAccountOwnership(goalAccount, customerId)
-        validateGoalAccountActive(goalAccount)
+            }
+        }
     }
 
     private fun validateMainAccountHasSufficientFunds(
@@ -182,7 +189,13 @@ class ValidationService(
         mainAccountId: UUID,
         customerId: String,
     ) {
-        val mainAccount = findMainAccount(mainAccountId)
+        validateMainAccountOwnership(findMainAccount(mainAccountId), customerId)
+    }
+
+    fun validateMainAccountOwnership(
+        mainAccount: MainAccountEntity,
+        customerId: String,
+    ) {
         if (mainAccount.status != AccountStatus.ACTIVE) {
             throw ValidationException(
                 errorCode = ErrorCode.MAIN_ACCOUNT_NOT_ACTIVE.code,

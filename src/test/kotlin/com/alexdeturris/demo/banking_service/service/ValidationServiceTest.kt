@@ -1,11 +1,13 @@
 package com.alexdeturris.demo.banking_service.service
 
+import com.alexdeturris.demo.banking_service.component.AccountTypeResolver
 import com.alexdeturris.demo.banking_service.config.CurrencyProperties
 import com.alexdeturris.demo.banking_service.config.GoalAccountProperties
 import com.alexdeturris.demo.banking_service.entity.AccountStatus
 import com.alexdeturris.demo.banking_service.exception.ErrorCode
 import com.alexdeturris.demo.banking_service.exception.RecordDoesNotExistException
 import com.alexdeturris.demo.banking_service.exception.ValidationException
+import com.alexdeturris.demo.banking_service.model.ResolvedAccount
 import com.alexdeturris.demo.banking_service.repository.CustomerRepository
 import com.alexdeturris.demo.banking_service.repository.GoalAccountRepository
 import com.alexdeturris.demo.banking_service.repository.MainAccountRepository
@@ -51,7 +53,9 @@ class ValidationServiceTest {
 
     private val balanceService: BalanceService = mock()
 
-    private val service = ValidationService(customerRepository, mainAccountRepository, goalAccountRepository, goalAccountProperties, currencyProperties, balanceService)
+    private val accountResolver: AccountTypeResolver = mock()
+
+    private val service = ValidationService(customerRepository, mainAccountRepository, goalAccountRepository, goalAccountProperties, currencyProperties, balanceService, accountResolver)
 
     @Test
     fun `Given an existing customer without a main account When main account creation request is sent Then no exception is thrown`() {
@@ -500,8 +504,8 @@ class ValidationServiceTest {
                 amount = BigDecimal("1000"),
             )
         whenever(customerRepository.existsById(customerId)).thenReturn(true)
-        whenever(mainAccountRepository.findById(mainAccount.id)).thenReturn(Optional.of(mainAccount))
-        whenever(goalAccountRepository.findById(goalAccount.id)).thenReturn(Optional.of(goalAccount))
+        whenever(accountResolver.resolve(mainAccount.id)).thenReturn(ResolvedAccount.Main(mainAccount))
+        whenever(accountResolver.resolve(goalAccount.id)).thenReturn(ResolvedAccount.Goal(goalAccount))
         whenever(balanceService.getMainAccountBalance(mainAccount.id)).thenReturn(BigDecimal("5000"))
 
         // When / Then
@@ -522,8 +526,8 @@ class ValidationServiceTest {
                 amount = BigDecimal("1000"),
             )
         whenever(customerRepository.existsById(customerId)).thenReturn(true)
-        whenever(mainAccountRepository.findById(mainAccount.id)).thenReturn(Optional.of(mainAccount))
-        whenever(goalAccountRepository.findById(goalAccount.id)).thenReturn(Optional.of(goalAccount))
+        whenever(accountResolver.resolve(mainAccount.id)).thenReturn(ResolvedAccount.Main(mainAccount))
+        whenever(accountResolver.resolve(goalAccount.id)).thenReturn(ResolvedAccount.Goal(goalAccount))
         whenever(balanceService.getMainAccountBalance(mainAccount.id)).thenReturn(BigDecimal("500"))
 
         // When
@@ -574,8 +578,7 @@ class ValidationServiceTest {
         val customerId = generateCustomerId()
         val request = generateTransferRequest(customerId = customerId)
         whenever(customerRepository.existsById(customerId)).thenReturn(true)
-        whenever(mainAccountRepository.findById(request.sourceAccountId)).thenReturn(Optional.empty())
-        whenever(goalAccountRepository.findById(request.sourceAccountId)).thenReturn(Optional.empty())
+        whenever(accountResolver.resolve(request.sourceAccountId)).thenReturn(null)
 
         // When
         val thrown = assertThrows<RecordDoesNotExistException> { service.validate(request) }
@@ -592,9 +595,8 @@ class ValidationServiceTest {
         val mainAccount = generateMainAccountEntity(generateMainAccountCreationRequest(customerId = customerId))
         val request = generateTransferRequest(customerId = customerId, sourceAccountId = mainAccount.id)
         whenever(customerRepository.existsById(customerId)).thenReturn(true)
-        whenever(mainAccountRepository.findById(mainAccount.id)).thenReturn(Optional.of(mainAccount))
-        whenever(mainAccountRepository.findById(request.destinationAccountId)).thenReturn(Optional.empty())
-        whenever(goalAccountRepository.findById(request.destinationAccountId)).thenReturn(Optional.empty())
+        whenever(accountResolver.resolve(mainAccount.id)).thenReturn(ResolvedAccount.Main(mainAccount))
+        whenever(accountResolver.resolve(request.destinationAccountId)).thenReturn(null)
 
         // When
         val thrown = assertThrows<RecordDoesNotExistException> { service.validate(request) }
@@ -617,7 +619,7 @@ class ValidationServiceTest {
                 destinationAccountId = goalAccount.id,
             )
         whenever(customerRepository.existsById(customerId)).thenReturn(true)
-        whenever(mainAccountRepository.findById(otherCustomerMainAccount.id)).thenReturn(Optional.of(otherCustomerMainAccount))
+        whenever(accountResolver.resolve(otherCustomerMainAccount.id)).thenReturn(ResolvedAccount.Main(otherCustomerMainAccount))
 
         // When
         val thrown = assertThrows<ValidationException> { service.validate(request) }
@@ -644,8 +646,8 @@ class ValidationServiceTest {
                 destinationAccountId = closedGoalAccount.id,
             )
         whenever(customerRepository.existsById(customerId)).thenReturn(true)
-        whenever(mainAccountRepository.findById(mainAccount.id)).thenReturn(Optional.of(mainAccount))
-        whenever(goalAccountRepository.findById(closedGoalAccount.id)).thenReturn(Optional.of(closedGoalAccount))
+        whenever(accountResolver.resolve(mainAccount.id)).thenReturn(ResolvedAccount.Main(mainAccount))
+        whenever(accountResolver.resolve(closedGoalAccount.id)).thenReturn(ResolvedAccount.Goal(closedGoalAccount))
 
         // When
         val thrown = assertThrows<ValidationException> { service.validate(request) }
