@@ -13,11 +13,13 @@ import com.alexdeturris.demo.banking_service.model.DepositRequest
 import com.alexdeturris.demo.banking_service.model.GoalAccountCloseRequest
 import com.alexdeturris.demo.banking_service.model.GoalAccountCreationRequest
 import com.alexdeturris.demo.banking_service.model.MainAccountCreationRequest
+import com.alexdeturris.demo.banking_service.model.TransferRequest
 import com.alexdeturris.demo.banking_service.model.WithdrawRequest
 import com.alexdeturris.demo.banking_service.repository.CustomerRepository
 import com.alexdeturris.demo.banking_service.repository.GoalAccountRepository
 import com.alexdeturris.demo.banking_service.repository.MainAccountRepository
 import org.springframework.stereotype.Service
+import java.math.BigDecimal
 import java.util.UUID
 
 @Service
@@ -57,30 +59,38 @@ class ValidationService(
     fun validate(request: DepositRequest): Unit =
         with(request) {
             validateMainAccountOwnership(accountId, customerId)
-            validateAmountPositive()
+            validateAmountPositive(amount, "Deposit")
         }
 
     fun validate(request: WithdrawRequest): Unit =
         with(request) {
             validateMainAccountOwnership(accountId, customerId)
-            validateAmountPositive()
+            validateAmountPositive(amount, "Withdraw")
             validateSufficientBalanceForWithdraw()
         }
 
-    private fun DepositRequest.validateAmountPositive() {
-        if (amount.signum() <= 0) {
-            throw ValidationException(
-                errorCode = ErrorCode.INVALID_FIELD.code,
-                message = "Deposit amount '$amount' must be positive",
-            )
+    fun validate(request: TransferRequest): Unit =
+        with(request) {
+            if (sourceAccountId == destinationAccountId) {
+                throw ValidationException(
+                    errorCode = ErrorCode.SAME_ACCOUNT_TRANSFER.code,
+                    message = "Source and destination accounts must be different",
+                )
+            }
+            validateAmountPositive(amount, "Transfer")
+            validateOwnedActiveAccount(sourceAccountId, customerId)
+            validateOwnedActiveAccount(destinationAccountId, customerId)
+            validateSufficientBalanceForTransfer()
         }
-    }
 
-    private fun WithdrawRequest.validateAmountPositive() {
+    private fun validateAmountPositive(
+        amount: BigDecimal,
+        operationLabel: String,
+    ) {
         if (amount.signum() <= 0) {
             throw ValidationException(
                 errorCode = ErrorCode.INVALID_FIELD.code,
-                message = "Withdraw amount '$amount' must be positive",
+                message = "$operationLabel amount '$amount' must be positive",
             )
         }
     }
@@ -91,6 +101,69 @@ class ValidationService(
             throw ValidationException(
                 errorCode = ErrorCode.INSUFFICIENT_FUNDS.code,
                 message = "Main account '$accountId' balance $balance is insufficient for withdrawal $amount",
+            )
+        }
+    }
+
+    private fun TransferRequest.validateSufficientBalanceForTransfer() {
+        val balance = balanceOf(sourceAccountId)
+        if (balance.compareTo(amount) < 0) {
+            throw ValidationException(
+                errorCode = ErrorCode.INSUFFICIENT_FUNDS.code,
+                message = "Account '$sourceAccountId' balance $balance is insufficient for transfer $amount",
+            )
+        }
+    }
+
+    private fun balanceOf(accountId: UUID): BigDecimal {
+        if (mainAccountRepository.findById(accountId).isPresent) {
+            return balanceService.getMainAccountBalance(accountId)
+        }
+        if (goalAccountRepository.findById(accountId).isPresent) {
+            return balanceService.getGoalAccountBalance(accountId)
+        }
+        throw RecordDoesNotExistException(
+            errorCode = ErrorCode.ACCOUNT_NOT_FOUND.code,
+            message = "Account '$accountId' does not exist",
+        )
+    }
+
+    private fun validateOwnedActiveAccount(
+        accountId: UUID,
+        customerId: String,
+    ) {
+        val mainAccount = mainAccountRepository.findById(accountId).orElse(null)
+        if (mainAccount != null) {
+            if (mainAccount.status != AccountStatus.ACTIVE) {
+                throw ValidationException(
+                    errorCode = ErrorCode.MAIN_ACCOUNT_NOT_ACTIVE.code,
+                    message = "Main account '${mainAccount.id}' is not active (status: ${mainAccount.status})",
+                )
+            }
+            if (mainAccount.customerId != customerId) {
+                throw ValidationException(
+                    errorCode = ErrorCode.MAIN_ACCOUNT_INVALID_OWNERSHIP.code,
+                    message = "Main account '${mainAccount.id}' does not belong to customer '$customerId'",
+                )
+            }
+            return
+        }
+
+        val goalAccount = goalAccountRepository.findById(accountId).orElse(null)
+            ?: throw RecordDoesNotExistException(
+                errorCode = ErrorCode.ACCOUNT_NOT_FOUND.code,
+                message = "Account '$accountId' does not exist",
+            )
+        if (goalAccount.status != AccountStatus.ACTIVE) {
+            throw ValidationException(
+                errorCode = ErrorCode.GOAL_ACCOUNT_NOT_ACTIVE.code,
+                message = "Goal account '${goalAccount.id}' is not active (status: ${goalAccount.status})",
+            )
+        }
+        if (goalAccount.customerId != customerId) {
+            throw ValidationException(
+                errorCode = ErrorCode.GOAL_ACCOUNT_INVALID_OWNERSHIP.code,
+                message = "Goal account '${goalAccount.id}' does not belong to customer '$customerId'",
             )
         }
     }
