@@ -120,7 +120,7 @@ class TransactionServiceTest {
                             amount == BigDecimal("10000.00") &&
                             operationType == OperationType.CREATE_GOAL_ACCOUNT &&
                             status == TransactionStatus.COMPLETED &&
-                            requestId == "${request.requestId}-DEBIT"
+                            requestId == request.requestId
                     }
             },
         )
@@ -154,7 +154,7 @@ class TransactionServiceTest {
                             amount == BigDecimal("5000.00") &&
                             operationType == OperationType.CLOSE_GOAL_ACCOUNT &&
                             status == TransactionStatus.COMPLETED &&
-                            requestId == "$expectedRequestId-DEBIT" &&
+                            requestId == expectedRequestId &&
                             timestamp == TIMESTAMP
                     }
             },
@@ -189,7 +189,7 @@ class TransactionServiceTest {
                             amount == BigDecimal("1000.00") &&
                             operationType == OperationType.TRANSFER &&
                             status == TransactionStatus.COMPLETED &&
-                            requestId == "$expectedRequestId-CREDIT" &&
+                            requestId == expectedRequestId &&
                             timestamp == TIMESTAMP
                     }
             },

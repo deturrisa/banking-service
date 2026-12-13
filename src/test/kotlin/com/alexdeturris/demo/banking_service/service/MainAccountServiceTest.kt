@@ -1,5 +1,6 @@
 package com.alexdeturris.demo.banking_service.service
 
+import com.alexdeturris.demo.banking_service.component.IdempotentExecutor
 import com.alexdeturris.demo.banking_service.entity.AccountStatus
 import com.alexdeturris.demo.banking_service.entity.MainAccountEntity
 import com.alexdeturris.demo.banking_service.entity.OperationType
@@ -220,8 +221,8 @@ class MainAccountServiceTest {
         val requestId = generateRequestId()
         val request = generateDepositRequest(requestId = requestId)
         val existingSnapshot = generateTransactionSnapshot(requestId = requestId, operationType = OperationType.DEPOSIT)
-        whenever(transactionSnapshotRepository.findByRequestIdAndOperationType(requestId, OperationType.DEPOSIT))
-            .thenReturn(existingSnapshot)
+        whenever(transactionSnapshotRepository.findAllByRequestIdAndOperationType(requestId, OperationType.DEPOSIT))
+            .thenReturn(listOf(existingSnapshot))
         whenever(idempotentExecutor.execute<TransactionSnapshot>(any(), any(), any(), any()))
             .thenAnswer { invocation ->
                 invocation.getArgument<() -> TransactionSnapshot?>(2).invoke()
@@ -233,7 +234,7 @@ class MainAccountServiceTest {
 
         // Then
         assertThat(result).isEqualTo(existingSnapshot)
-        verify(transactionSnapshotRepository).findByRequestIdAndOperationType(requestId, OperationType.DEPOSIT)
+        verify(transactionSnapshotRepository).findAllByRequestIdAndOperationType(requestId, OperationType.DEPOSIT)
         verify(validationService, never()).validate(any<DepositRequest>())
         verify(transactionService, never()).postDepositTransaction(any(), any(), any())
     }

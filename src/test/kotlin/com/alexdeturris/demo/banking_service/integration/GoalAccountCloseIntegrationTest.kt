@@ -83,16 +83,20 @@ class GoalAccountCloseIntegrationTest {
             assertThat(closedGoalAccount.status).isEqualTo(AccountStatus.CLOSED)
             assertThat(result.status).isEqualTo(AccountStatus.CLOSED)
 
-            val debitSnapshot = transactionSnapshotRepository.findByRequestId(request.requestId)
-            assertThat(debitSnapshot).isNotNull
-            assertThat(debitSnapshot!!.type).isEqualTo(TransactionType.DEBIT)
+            val debitSnapshot =
+                transactionSnapshotRepository
+                    .findAllByRequestId(request.requestId)
+                    .single { it.type == TransactionType.DEBIT }
+            assertThat(debitSnapshot.type).isEqualTo(TransactionType.DEBIT)
             assertThat(debitSnapshot.operationType).isEqualTo(OperationType.CLOSE_GOAL_ACCOUNT)
             assertThat(debitSnapshot.amount).isEqualByComparingTo(initialBalance)
             assertThat(debitSnapshot.accountId).isEqualTo(goalAccount.id)
 
-            val creditSnapshot = transactionSnapshotRepository.findByRequestId("${request.requestId}-DEBIT")
-            assertThat(creditSnapshot).isNotNull
-            assertThat(creditSnapshot!!.type).isEqualTo(TransactionType.CREDIT)
+            val creditSnapshot =
+                transactionSnapshotRepository
+                    .findAllByRequestId(request.requestId)
+                    .single { it.type == TransactionType.CREDIT }
+            assertThat(creditSnapshot.type).isEqualTo(TransactionType.CREDIT)
             assertThat(creditSnapshot.operationType).isEqualTo(OperationType.CLOSE_GOAL_ACCOUNT)
             assertThat(creditSnapshot.amount).isEqualByComparingTo(initialBalance)
             assertThat(creditSnapshot.accountId).isEqualTo(mainAccount.id)

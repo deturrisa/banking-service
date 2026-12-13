@@ -1,4 +1,4 @@
-package com.alexdeturris.demo.banking_service.service
+package com.alexdeturris.demo.banking_service.component
 
 import com.alexdeturris.demo.banking_service.entity.OperationType
 import com.alexdeturris.demo.banking_service.exception.ErrorCode
@@ -40,13 +40,13 @@ class IdempotentExecutorTest {
 
         // Then
         assertThat(result).isEqualTo(completed)
-        verify(transactionSnapshotRepository, never()).findByRequestId(any())
+        verify(transactionSnapshotRepository, never()).findAllByRequestId(any())
     }
 
     @Test
     fun `Given no completed result no snapshot for the requestId When executed Then run action return result`() {
         // Given
-        whenever(transactionSnapshotRepository.findByRequestId(requestId)).thenReturn(null)
+        whenever(transactionSnapshotRepository.findAllByRequestId(requestId)).thenReturn(emptyList())
 
         // When
         val result =
@@ -59,7 +59,7 @@ class IdempotentExecutorTest {
 
         // Then
         assertThat(result).isEqualTo("fresh-result")
-        verify(transactionSnapshotRepository).findByRequestId(requestId)
+        verify(transactionSnapshotRepository).findAllByRequestId(requestId)
     }
 
     @Test
@@ -67,8 +67,8 @@ class IdempotentExecutorTest {
         // Given
         val snapshot = generateTransactionSnapshot(requestId = requestId, operationType = OperationType.DEPOSIT)
         whenever(
-            transactionSnapshotRepository.findByRequestId(requestId),
-        ).thenReturn(snapshot)
+            transactionSnapshotRepository.findAllByRequestId(requestId),
+        ).thenReturn(listOf(snapshot))
 
         // When
         val thrown =
@@ -84,7 +84,7 @@ class IdempotentExecutorTest {
         // Then
         assertThat(thrown.errorCode).isEqualTo(ErrorCode.IDEMPOTENCY_KEY_CONFLICT.code)
         assertThat(thrown.message).contains(requestId, OperationType.DEPOSIT.name)
-        verify(transactionSnapshotRepository).findByRequestId(requestId)
+        verify(transactionSnapshotRepository).findAllByRequestId(requestId)
     }
 
     @Test
@@ -92,8 +92,8 @@ class IdempotentExecutorTest {
         // Given
         val snapshot = generateTransactionSnapshot(requestId = requestId, operationType = OperationType.CREATE_MAIN_ACCOUNT)
         whenever(
-            transactionSnapshotRepository.findByRequestId(requestId),
-        ).thenReturn(snapshot)
+            transactionSnapshotRepository.findAllByRequestId(requestId),
+        ).thenReturn(listOf(snapshot))
 
         // When
         val result =

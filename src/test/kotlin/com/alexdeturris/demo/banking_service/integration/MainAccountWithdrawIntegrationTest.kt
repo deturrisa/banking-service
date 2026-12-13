@@ -71,7 +71,7 @@ class MainAccountWithdrawIntegrationTest {
             val result = mainAccountService.withdraw(request)
 
             // Then
-            val savedSnapshot = transactionSnapshotRepository.findByRequestId(request.requestId)
+            val savedSnapshot = transactionSnapshotRepository.findAllByRequestId(request.requestId).single()
             assertThat(savedSnapshot).isNotNull
             assertThat(savedSnapshot!!.id).isEqualTo(result.id)
             assertThat(savedSnapshot.type).isEqualTo(TransactionType.DEBIT)
@@ -106,7 +106,7 @@ class MainAccountWithdrawIntegrationTest {
             // Then
             assertThat(thrown.errorCode).isEqualTo(ErrorCode.INSUFFICIENT_FUNDS.code)
             assertThat(balanceService.getMainAccountBalance(mainAccount.id)).isEqualByComparingTo(BigDecimal("10000"))
-            assertThat(transactionSnapshotRepository.findByRequestId(request.requestId)).isNull()
+            assertThat(transactionSnapshotRepository.findAllByRequestId(request.requestId)).isEmpty()
         }
 
         @Test

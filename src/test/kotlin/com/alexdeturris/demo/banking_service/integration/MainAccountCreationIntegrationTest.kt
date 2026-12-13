@@ -55,7 +55,7 @@ class MainAccountCreationIntegrationTest {
         assertThat(savedAccount.denomination).isEqualTo("PHP")
         assertThat(savedAccount.requestId).isEqualTo(request.requestId)
 
-        val savedSnapshot = transactionSnapshotRepository.findByRequestId(request.requestId)
+        val savedSnapshot = transactionSnapshotRepository.findAllByRequestId(request.requestId).single()
         assertThat(savedSnapshot).isNotNull
         assertThat(savedSnapshot!!.type).isEqualTo(TransactionType.CREDIT)
         assertThat(savedSnapshot.operationType).isEqualTo(OperationType.CREATE_MAIN_ACCOUNT)

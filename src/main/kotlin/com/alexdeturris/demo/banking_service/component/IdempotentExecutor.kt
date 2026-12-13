@@ -1,4 +1,4 @@
-package com.alexdeturris.demo.banking_service.service
+package com.alexdeturris.demo.banking_service.component
 
 import com.alexdeturris.demo.banking_service.entity.OperationType
 import com.alexdeturris.demo.banking_service.exception.ErrorCode
@@ -25,11 +25,15 @@ class IdempotentExecutor(
         requestId: String,
         operationType: OperationType,
     ) {
-        val existingSnapshot = transactionSnapshotRepository.findByRequestId(requestId)
-        if (existingSnapshot != null && existingSnapshot.operationType != operationType) {
+        val conflictingOperationType =
+            transactionSnapshotRepository
+                .findAllByRequestId(requestId)
+                .firstOrNull { it.operationType != operationType }
+                ?.operationType
+        if (conflictingOperationType != null) {
             throw IdempotencyConflictException(
                 errorCode = ErrorCode.IDEMPOTENCY_KEY_CONFLICT.code,
-                message = "requestId '$requestId' already used for ${existingSnapshot.operationType}",
+                message = "requestId '$requestId' already used for $conflictingOperationType",
             )
         }
     }

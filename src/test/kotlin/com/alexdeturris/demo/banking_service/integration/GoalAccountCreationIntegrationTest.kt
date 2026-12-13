@@ -85,9 +85,11 @@ class GoalAccountCreationIntegrationTest {
             assertThat(savedGoalAccount.denomination).isEqualTo("PHP")
             assertThat(savedGoalAccount.requestId).isEqualTo(request.requestId)
 
-            val creditSnapshot = transactionSnapshotRepository.findByRequestId(request.requestId)
-            assertThat(creditSnapshot).isNotNull
-            assertThat(creditSnapshot!!.type).isEqualTo(TransactionType.CREDIT)
+            val creditSnapshot =
+                transactionSnapshotRepository
+                    .findAllByRequestId(request.requestId)
+                    .single { it.type == TransactionType.CREDIT }
+            assertThat(creditSnapshot.type).isEqualTo(TransactionType.CREDIT)
             assertThat(creditSnapshot.operationType).isEqualTo(OperationType.CREATE_GOAL_ACCOUNT)
             assertThat(creditSnapshot.status).isEqualTo(TransactionStatus.COMPLETED)
             assertThat(creditSnapshot.amount).isEqualByComparingTo(BigDecimal.ZERO)
@@ -114,17 +116,21 @@ class GoalAccountCreationIntegrationTest {
             assertThat(savedGoalAccount.mainAccountId).isEqualTo(mainAccount.id)
             assertThat(savedGoalAccount.status).isEqualTo(AccountStatus.ACTIVE)
 
-            val creditSnapshot = transactionSnapshotRepository.findByRequestId(request.requestId)
-            assertThat(creditSnapshot).isNotNull
-            assertThat(creditSnapshot!!.type).isEqualTo(TransactionType.CREDIT)
+            val creditSnapshot =
+                transactionSnapshotRepository
+                    .findAllByRequestId(request.requestId)
+                    .single { it.type == TransactionType.CREDIT }
+            assertThat(creditSnapshot.type).isEqualTo(TransactionType.CREDIT)
             assertThat(creditSnapshot.operationType).isEqualTo(OperationType.CREATE_GOAL_ACCOUNT)
             assertThat(creditSnapshot.status).isEqualTo(TransactionStatus.COMPLETED)
             assertThat(creditSnapshot.amount).isEqualByComparingTo(initialBalance)
             assertThat(creditSnapshot.accountId).isEqualTo(result.id)
 
-            val debitSnapshot = transactionSnapshotRepository.findByRequestId("${request.requestId}-DEBIT")
-            assertThat(debitSnapshot).isNotNull
-            assertThat(debitSnapshot!!.type).isEqualTo(TransactionType.DEBIT)
+            val debitSnapshot =
+                transactionSnapshotRepository
+                    .findAllByRequestId(request.requestId)
+                    .single { it.type == TransactionType.DEBIT }
+            assertThat(debitSnapshot.type).isEqualTo(TransactionType.DEBIT)
             assertThat(debitSnapshot.operationType).isEqualTo(OperationType.CREATE_GOAL_ACCOUNT)
             assertThat(debitSnapshot.status).isEqualTo(TransactionStatus.COMPLETED)
             assertThat(debitSnapshot.amount).isEqualByComparingTo(initialBalance)
@@ -159,21 +165,27 @@ class GoalAccountCreationIntegrationTest {
             assertThat(savedFunded!!.id).isEqualTo(fundedAccount.id)
             assertThat(savedFunded.mainAccountId).isEqualTo(mainAccount.id)
 
-            val zeroBalanceCredit = transactionSnapshotRepository.findByRequestId(zeroBalanceRequest.requestId)
-            assertThat(zeroBalanceCredit).isNotNull
-            assertThat(zeroBalanceCredit!!.type).isEqualTo(TransactionType.CREDIT)
+            val zeroBalanceCredit =
+                transactionSnapshotRepository
+                    .findAllByRequestId(zeroBalanceRequest.requestId)
+                    .single { it.type == TransactionType.CREDIT }
+            assertThat(zeroBalanceCredit.type).isEqualTo(TransactionType.CREDIT)
             assertThat(zeroBalanceCredit.amount).isEqualByComparingTo(BigDecimal.ZERO)
             assertThat(zeroBalanceCredit.accountId).isEqualTo(zeroBalanceAccount.id)
 
-            val fundedCredit = transactionSnapshotRepository.findByRequestId(fundedRequest.requestId)
-            assertThat(fundedCredit).isNotNull
-            assertThat(fundedCredit!!.type).isEqualTo(TransactionType.CREDIT)
+            val fundedCredit =
+                transactionSnapshotRepository
+                    .findAllByRequestId(fundedRequest.requestId)
+                    .single { it.type == TransactionType.CREDIT }
+            assertThat(fundedCredit.type).isEqualTo(TransactionType.CREDIT)
             assertThat(fundedCredit.amount).isEqualByComparingTo(initialBalance)
             assertThat(fundedCredit.accountId).isEqualTo(fundedAccount.id)
 
-            val fundedDebit = transactionSnapshotRepository.findByRequestId("${fundedRequest.requestId}-DEBIT")
-            assertThat(fundedDebit).isNotNull
-            assertThat(fundedDebit!!.type).isEqualTo(TransactionType.DEBIT)
+            val fundedDebit =
+                transactionSnapshotRepository
+                    .findAllByRequestId(fundedRequest.requestId)
+                    .single { it.type == TransactionType.DEBIT }
+            assertThat(fundedDebit.type).isEqualTo(TransactionType.DEBIT)
             assertThat(fundedDebit.amount).isEqualByComparingTo(initialBalance)
             assertThat(fundedDebit.accountId).isEqualTo(mainAccount.id)
         }

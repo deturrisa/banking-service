@@ -86,18 +86,22 @@ class TransferIntegrationTest {
             val result = transferService.transfer(request)
 
             // Then
-            val sourceSnapshot = transactionSnapshotRepository.findByRequestId(request.requestId)
-            assertThat(sourceSnapshot).isNotNull
-            assertThat(sourceSnapshot!!.id).isEqualTo(result.id)
+            val sourceSnapshot =
+                transactionSnapshotRepository
+                    .findAllByRequestId(request.requestId)
+                    .single { it.type == TransactionType.DEBIT }
+            assertThat(sourceSnapshot.id).isEqualTo(result.id)
             assertThat(sourceSnapshot.type).isEqualTo(TransactionType.DEBIT)
             assertThat(sourceSnapshot.operationType).isEqualTo(OperationType.TRANSFER)
             assertThat(sourceSnapshot.status).isEqualTo(TransactionStatus.COMPLETED)
             assertThat(sourceSnapshot.amount).isEqualByComparingTo(BigDecimal("2500"))
             assertThat(sourceSnapshot.accountId).isEqualTo(mainAccount.id)
 
-            val destinationSnapshot = transactionSnapshotRepository.findByRequestId("${request.requestId}-CREDIT")
-            assertThat(destinationSnapshot).isNotNull
-            assertThat(destinationSnapshot!!.type).isEqualTo(TransactionType.CREDIT)
+            val destinationSnapshot =
+                transactionSnapshotRepository
+                    .findAllByRequestId(request.requestId)
+                    .single { it.type == TransactionType.CREDIT }
+            assertThat(destinationSnapshot.type).isEqualTo(TransactionType.CREDIT)
             assertThat(destinationSnapshot.operationType).isEqualTo(OperationType.TRANSFER)
             assertThat(destinationSnapshot.status).isEqualTo(TransactionStatus.COMPLETED)
             assertThat(destinationSnapshot.amount).isEqualByComparingTo(BigDecimal("2500"))
@@ -141,18 +145,22 @@ class TransferIntegrationTest {
             val result = transferService.transfer(request)
 
             // Then
-            val sourceSnapshot = transactionSnapshotRepository.findByRequestId(request.requestId)
-            assertThat(sourceSnapshot).isNotNull
-            assertThat(sourceSnapshot!!.id).isEqualTo(result.id)
+            val sourceSnapshot =
+                transactionSnapshotRepository
+                    .findAllByRequestId(request.requestId)
+                    .single { it.type == TransactionType.DEBIT }
+            assertThat(sourceSnapshot.id).isEqualTo(result.id)
             assertThat(sourceSnapshot.type).isEqualTo(TransactionType.DEBIT)
             assertThat(sourceSnapshot.operationType).isEqualTo(OperationType.TRANSFER)
             assertThat(sourceSnapshot.status).isEqualTo(TransactionStatus.COMPLETED)
             assertThat(sourceSnapshot.amount).isEqualByComparingTo(BigDecimal("2000"))
             assertThat(sourceSnapshot.accountId).isEqualTo(sourceGoalAccount.id)
 
-            val destinationSnapshot = transactionSnapshotRepository.findByRequestId("${request.requestId}-CREDIT")
-            assertThat(destinationSnapshot).isNotNull
-            assertThat(destinationSnapshot!!.type).isEqualTo(TransactionType.CREDIT)
+            val destinationSnapshot =
+                transactionSnapshotRepository
+                    .findAllByRequestId(request.requestId)
+                    .single { it.type == TransactionType.CREDIT }
+            assertThat(destinationSnapshot.type).isEqualTo(TransactionType.CREDIT)
             assertThat(destinationSnapshot.operationType).isEqualTo(OperationType.TRANSFER)
             assertThat(destinationSnapshot.status).isEqualTo(TransactionStatus.COMPLETED)
             assertThat(destinationSnapshot.amount).isEqualByComparingTo(BigDecimal("2000"))
@@ -189,18 +197,22 @@ class TransferIntegrationTest {
             val result = transferService.transfer(request)
 
             // Then
-            val sourceSnapshot = transactionSnapshotRepository.findByRequestId(request.requestId)
-            assertThat(sourceSnapshot).isNotNull
-            assertThat(sourceSnapshot!!.id).isEqualTo(result.id)
+            val sourceSnapshot =
+                transactionSnapshotRepository
+                    .findAllByRequestId(request.requestId)
+                    .single { it.type == TransactionType.DEBIT }
+            assertThat(sourceSnapshot.id).isEqualTo(result.id)
             assertThat(sourceSnapshot.type).isEqualTo(TransactionType.DEBIT)
             assertThat(sourceSnapshot.operationType).isEqualTo(OperationType.TRANSFER)
             assertThat(sourceSnapshot.status).isEqualTo(TransactionStatus.COMPLETED)
             assertThat(sourceSnapshot.amount).isEqualByComparingTo(BigDecimal("2000"))
             assertThat(sourceSnapshot.accountId).isEqualTo(goalAccount.id)
 
-            val destinationSnapshot = transactionSnapshotRepository.findByRequestId("${request.requestId}-CREDIT")
-            assertThat(destinationSnapshot).isNotNull
-            assertThat(destinationSnapshot!!.type).isEqualTo(TransactionType.CREDIT)
+            val destinationSnapshot =
+                transactionSnapshotRepository
+                    .findAllByRequestId(request.requestId)
+                    .single { it.type == TransactionType.CREDIT }
+            assertThat(destinationSnapshot.type).isEqualTo(TransactionType.CREDIT)
             assertThat(destinationSnapshot.operationType).isEqualTo(OperationType.TRANSFER)
             assertThat(destinationSnapshot.status).isEqualTo(TransactionStatus.COMPLETED)
             assertThat(destinationSnapshot.amount).isEqualByComparingTo(BigDecimal("2000"))
@@ -245,9 +257,9 @@ class TransferIntegrationTest {
                     type = TransactionType.CREDIT,
                     accountId = goalAccount.id,
                     amount = BigDecimal("1"),
-                    operationType = OperationType.DEPOSIT,
+                    operationType = OperationType.TRANSFER,
                     status = TransactionStatus.COMPLETED,
-                    requestId = "${request.requestId}-CREDIT",
+                    requestId = request.requestId,
                     timestamp = TestFixtures.TIMESTAMP,
                 ),
             )
@@ -257,9 +269,9 @@ class TransferIntegrationTest {
 
             // Then
             assertThat(thrown).isNotNull
-            assertThat(transactionSnapshotRepository.findByRequestId(request.requestId)).isNull()
-            val seededCreditSnapshot = transactionSnapshotRepository.findByRequestId("${request.requestId}-CREDIT")
-            assertThat(seededCreditSnapshot?.operationType).isEqualTo(OperationType.DEPOSIT)
+            val survivingSnapshots = transactionSnapshotRepository.findAllByRequestId(request.requestId)
+            assertThat(survivingSnapshots).hasSize(1)
+            assertThat(survivingSnapshots.single().type).isEqualTo(TransactionType.CREDIT)
             assertThat(balanceService.getMainAccountBalance(mainAccount.id)).isEqualByComparingTo(BigDecimal("10000"))
             assertThat(balanceService.getGoalAccountBalance(goalAccount.id)).isEqualByComparingTo(BigDecimal("1"))
         }

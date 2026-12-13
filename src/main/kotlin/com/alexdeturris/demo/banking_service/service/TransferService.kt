@@ -1,8 +1,10 @@
 package com.alexdeturris.demo.banking_service.service
 
 import com.alexdeturris.demo.banking_service.component.AccountTypeResolver
+import com.alexdeturris.demo.banking_service.component.IdempotentExecutor
 import com.alexdeturris.demo.banking_service.entity.OperationType
 import com.alexdeturris.demo.banking_service.entity.TransactionSnapshot
+import com.alexdeturris.demo.banking_service.entity.TransactionType
 import com.alexdeturris.demo.banking_service.model.TransferRequest
 import com.alexdeturris.demo.banking_service.repository.TransactionSnapshotRepository
 import org.slf4j.LoggerFactory
@@ -45,9 +47,10 @@ class TransferService(
         accountTypeResolver.resolve(destinationAccountId)?.denomination
 
     private fun TransferRequest.findTransferByRequestId(): TransactionSnapshot? =
-        transactionSnapshotRepository.findByRequestIdAndOperationType(requestId, OperationType.TRANSFER)?.also {
-            logger.warn("Duplicate requestId: $requestId, returning original result")
-        }
+        transactionSnapshotRepository
+            .findAllByRequestIdAndOperationType(requestId, OperationType.TRANSFER)
+            .firstOrNull { it.type == TransactionType.DEBIT }
+            ?.also { logger.warn("Duplicate requestId: $requestId, returning original result") }
 
     private fun TransferRequest.mimicFxExchangeForFxTransfer(destinationDenomination: String?) {
         if (denomination != destinationDenomination) {

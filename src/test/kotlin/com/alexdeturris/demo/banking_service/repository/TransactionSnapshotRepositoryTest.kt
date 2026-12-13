@@ -18,7 +18,7 @@ class TransactionSnapshotRepositoryTest {
     private lateinit var transactionSnapshotRepository: TransactionSnapshotRepository
 
     @Test
-    fun `Given a persisted snapshot When finding by request id Then the snapshot is returned`() {
+    fun `Given a persisted snapshot When finding all by request id Then the snapshot is returned`() {
         // Given
         val requestId = generateRequestId()
         transactionSnapshotRepository.save(
@@ -26,16 +26,16 @@ class TransactionSnapshotRepositoryTest {
         )
 
         // When
-        val result = transactionSnapshotRepository.findByRequestId(requestId)
+        val results = transactionSnapshotRepository.findAllByRequestId(requestId)
 
         // Then
-        assertThat(result).isNotNull
-        assertThat(result!!.requestId).isEqualTo(requestId)
-        assertThat(result.type).isEqualTo(TransactionType.CREDIT)
+        assertThat(results).hasSize(1)
+        assertThat(results.single().requestId).isEqualTo(requestId)
+        assertThat(results.single().type).isEqualTo(TransactionType.CREDIT)
     }
 
     @Test
-    fun `Given a persisted snapshot When finding by request id and operation type Then the matching snapshot is returned`() {
+    fun `Given a persisted snapshot When finding all by request id and operation type Then the matching snapshot is returned`() {
         // Given
         val requestId = generateRequestId()
         transactionSnapshotRepository.save(
@@ -48,16 +48,16 @@ class TransactionSnapshotRepositoryTest {
         )
 
         // When
-        val result =
-            transactionSnapshotRepository.findByRequestIdAndOperationType(
+        val results =
+            transactionSnapshotRepository.findAllByRequestIdAndOperationType(
                 requestId = requestId,
                 operationType = OperationType.WITHDRAW,
             )
 
         // Then
-        assertThat(result).isNotNull
-        assertThat(result!!.requestId).isEqualTo(requestId)
-        assertThat(result.operationType).isEqualTo(OperationType.WITHDRAW)
+        assertThat(results).hasSize(1)
+        assertThat(results.single().requestId).isEqualTo(requestId)
+        assertThat(results.single().operationType).isEqualTo(OperationType.WITHDRAW)
     }
 
     @Test

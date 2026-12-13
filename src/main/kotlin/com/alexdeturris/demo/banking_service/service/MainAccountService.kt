@@ -1,5 +1,6 @@
 package com.alexdeturris.demo.banking_service.service
 
+import com.alexdeturris.demo.banking_service.component.IdempotentExecutor
 import com.alexdeturris.demo.banking_service.entity.MainAccountEntity
 import com.alexdeturris.demo.banking_service.entity.OperationType
 import com.alexdeturris.demo.banking_service.entity.TransactionSnapshot
@@ -78,14 +79,16 @@ class MainAccountService(
         }
 
     private fun DepositRequest.findDepositByRequestId(): TransactionSnapshot? =
-        transactionSnapshotRepository.findByRequestIdAndOperationType(requestId, OperationType.DEPOSIT)?.also {
-            logger.warn("Duplicate requestId: $requestId, returning original result")
-        }
+        transactionSnapshotRepository
+            .findAllByRequestIdAndOperationType(requestId, OperationType.DEPOSIT)
+            .firstOrNull()
+            ?.also { logger.warn("Duplicate requestId: $requestId, returning original result") }
 
     private fun WithdrawRequest.findWithdrawByRequestId(): TransactionSnapshot? =
-        transactionSnapshotRepository.findByRequestIdAndOperationType(requestId, OperationType.WITHDRAW)?.also {
-            logger.warn("Duplicate requestId: $requestId, returning original result")
-        }
+        transactionSnapshotRepository
+            .findAllByRequestIdAndOperationType(requestId, OperationType.WITHDRAW)
+            .firstOrNull()
+            ?.also { logger.warn("Duplicate requestId: $requestId, returning original result") }
 
     private fun DepositRequest.validateRequest() = validationService.validate(this)
 

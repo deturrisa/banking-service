@@ -113,7 +113,7 @@ class TransactionService(
                     amount = it,
                     operationType = OperationType.CREATE_GOAL_ACCOUNT,
                     status = TransactionStatus.COMPLETED,
-                    requestId = "$requestId-DEBIT",
+                    requestId = requestId,
                     timestamp = clock.instant(),
                 )
             }
@@ -146,7 +146,7 @@ class TransactionService(
                     amount = amount.toScale2(),
                     operationType = OperationType.TRANSFER,
                     status = TransactionStatus.COMPLETED,
-                    requestId = "$requestId-CREDIT",
+                    requestId = requestId,
                     timestamp = clock.instant(),
                 ),
             )
@@ -179,7 +179,7 @@ class TransactionService(
                     amount = amount.toScale2(),
                     operationType = OperationType.CLOSE_GOAL_ACCOUNT,
                     status = TransactionStatus.COMPLETED,
-                    requestId = "$requestId-DEBIT",
+                    requestId = requestId,
                     timestamp = clock.instant(),
                 ),
             ),

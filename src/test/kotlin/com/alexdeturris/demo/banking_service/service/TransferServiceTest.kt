@@ -1,6 +1,7 @@
 package com.alexdeturris.demo.banking_service.service
 
 import com.alexdeturris.demo.banking_service.component.AccountTypeResolver
+import com.alexdeturris.demo.banking_service.component.IdempotentExecutor
 import com.alexdeturris.demo.banking_service.entity.OperationType
 import com.alexdeturris.demo.banking_service.entity.TransactionSnapshot
 import com.alexdeturris.demo.banking_service.exception.ErrorCode
