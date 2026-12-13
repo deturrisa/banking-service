@@ -103,7 +103,7 @@ class AccountQueryService(
         mainAccountRepository.findByCustomerId(customerId)
             ?: throw RecordDoesNotExistException(
                 errorCode = ErrorCode.MAIN_ACCOUNT_NOT_FOUND.code,
-                message = "Main account for customer '$customerId' does not exist",
+                message = "Main account for customer '${customerId.maskCustomerId()}' does not exist",
             )
 
     private fun findGoalAccount(goalAccountId: UUID) =
