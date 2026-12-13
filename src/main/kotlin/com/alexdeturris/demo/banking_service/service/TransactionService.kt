@@ -6,6 +6,7 @@ import com.alexdeturris.demo.banking_service.entity.TransactionStatus
 import com.alexdeturris.demo.banking_service.entity.TransactionType
 import com.alexdeturris.demo.banking_service.model.GoalAccount
 import com.alexdeturris.demo.banking_service.model.MainAccount
+import com.alexdeturris.demo.banking_service.model.TransferResult
 import com.alexdeturris.demo.banking_service.repository.TransactionSnapshotRepository
 import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Service
@@ -149,5 +150,44 @@ class TransactionService(
                 ),
             ),
         )
+    }
+
+    fun postTransferTransactions(
+        requestId: String,
+        sourceAccountId: UUID,
+        destinationAccountId: UUID,
+        amount: BigDecimal,
+    ): TransferResult {
+        logger.info("Posting transactions for operation ${OperationType.TRANSFER} with requestId: $requestId")
+        val debit =
+            TransactionSnapshot(
+                id = UUID.randomUUID(),
+                type = TransactionType.DEBIT,
+                accountId = sourceAccountId,
+                amount = amount,
+                operationType = OperationType.TRANSFER,
+                status = TransactionStatus.COMPLETED,
+                requestId = requestId,
+                timestamp = clock.instant(),
+            )
+        val credit =
+            TransactionSnapshot(
+                id = UUID.randomUUID(),
+                type = TransactionType.CREDIT,
+                accountId = destinationAccountId,
+                amount = amount,
+                operationType = OperationType.TRANSFER,
+                status = TransactionStatus.COMPLETED,
+                requestId = "$requestId-CREDIT",
+                timestamp = clock.instant(),
+            )
+        transactionSnapshotRepository.saveAll(listOf(debit, credit))
+        logger.info(
+            "[DEMO-ONLY] Publish transfer pair requestId=$requestId " +
+                "source=$sourceAccountId destination=$destinationAccountId amount=$amount " +
+                "to Azure Synapse serverless SQL pool",
+        )
+        logger.info("Successfully posted transactions for operation ${OperationType.TRANSFER}")
+        return TransferResult(debit = debit, credit = credit)
     }
 }
