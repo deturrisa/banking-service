@@ -72,6 +72,7 @@ class MainAccountService(
                 operationType = OperationType.WITHDRAW,
                 findCompleted = { findWithdrawByRequestId() },
                 action = {
+                    repository.lockById(accountId)
                     validateRequest()
                     transactionService.postWithdrawTransaction(requestId, accountId, amount)
                 },

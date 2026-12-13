@@ -73,7 +73,7 @@ class MainAccountWithdrawIntegrationTest {
             // Then
             val savedSnapshot = transactionSnapshotRepository.findAllByRequestId(request.requestId).single()
             assertThat(savedSnapshot).isNotNull
-            assertThat(savedSnapshot!!.id).isEqualTo(result.id)
+            assertThat(savedSnapshot.id).isEqualTo(result.id)
             assertThat(savedSnapshot.type).isEqualTo(TransactionType.DEBIT)
             assertThat(savedSnapshot.operationType).isEqualTo(OperationType.WITHDRAW)
             assertThat(savedSnapshot.status).isEqualTo(TransactionStatus.COMPLETED)
@@ -186,6 +186,47 @@ class MainAccountWithdrawIntegrationTest {
                 .filteredOn { it.operationType == OperationType.WITHDRAW }
                 .hasSize(1)
             assertThat(balanceService.getMainAccountBalance(mainAccount.id)).isEqualByComparingTo(BigDecimal("7500"))
+        }
+
+        @Test
+        fun `Given two concurrent withdrawals exceeding the main account balance When both are executed Then only one succeeds and the balance does not go negative`() {
+            // Given
+            val customerId = generateCustomerId()
+            `Arrange customer in db`(customerId, TestFixtures.TIMESTAMP)
+            val mainAccount =
+                mainAccountService.create(
+                    generateMainAccountCreationRequest(customerId = customerId, amount = BigDecimal("100")),
+                )
+            val first =
+                generateWithdrawRequest(
+                    customerId = customerId,
+                    accountId = mainAccount.id,
+                    amount = BigDecimal("80"),
+                )
+            val second =
+                generateWithdrawRequest(
+                    customerId = customerId,
+                    accountId = mainAccount.id,
+                    amount = BigDecimal("80"),
+                )
+            val startLatch = CountDownLatch(1)
+            val executor = Executors.newFixedThreadPool(2)
+
+            // When
+            val firstOutcome = executor.submit<WithdrawOutcome> { `Withdraw in its own transaction`(first, startLatch) }
+            val secondOutcome = executor.submit<WithdrawOutcome> { `Withdraw in its own transaction`(second, startLatch) }
+            startLatch.countDown()
+            val firstResult = firstOutcome.get(10, TimeUnit.SECONDS)
+            val secondResult = secondOutcome.get(10, TimeUnit.SECONDS)
+            executor.shutdown()
+
+            // Then
+            val succeeded = listOf(firstResult, secondResult).count { it is WithdrawOutcome.Withdrawn }
+            assertThat(succeeded).isEqualTo(1)
+            assertThat(balanceService.getMainAccountBalance(mainAccount.id)).isEqualByComparingTo(BigDecimal("20"))
+            assertThat(transactionSnapshotRepository.findAllByAccountId(mainAccount.id))
+                .filteredOn { it.operationType == OperationType.WITHDRAW }
+                .hasSize(1)
         }
     }
 

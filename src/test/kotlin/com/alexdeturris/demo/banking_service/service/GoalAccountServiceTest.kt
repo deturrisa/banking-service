@@ -12,6 +12,7 @@ import com.alexdeturris.demo.banking_service.exception.ValidationException
 import com.alexdeturris.demo.banking_service.model.GoalAccount
 import com.alexdeturris.demo.banking_service.model.GoalAccountCreationRequest
 import com.alexdeturris.demo.banking_service.repository.GoalAccountRepository
+import com.alexdeturris.demo.banking_service.repository.MainAccountRepository
 import com.alexdeturris.demo.banking_service.util.TestFixtures
 import com.alexdeturris.demo.banking_service.util.TestFixtures.generateGoalAccountCloseRequest
 import com.alexdeturris.demo.banking_service.util.TestFixtures.generateGoalAccountCreationRequest
@@ -48,6 +49,8 @@ class GoalAccountServiceTest {
 
     private val balanceService: BalanceService = mock()
 
+    private val mainAccountRepository: MainAccountRepository = mock()
+
     private val currencyProperties =
         CurrencyProperties(
             base = "PHP",
@@ -64,6 +67,7 @@ class GoalAccountServiceTest {
             transactionService = transactionService,
             currencyProperties = currencyProperties,
             balanceService = balanceService,
+            mainAccountRepository = mainAccountRepository,
         )
     }
 

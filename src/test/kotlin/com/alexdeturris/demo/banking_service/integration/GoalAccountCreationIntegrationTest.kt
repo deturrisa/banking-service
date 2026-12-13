@@ -15,6 +15,7 @@ import com.alexdeturris.demo.banking_service.repository.CustomerRepository
 import com.alexdeturris.demo.banking_service.repository.GoalAccountRepository
 import com.alexdeturris.demo.banking_service.repository.MainAccountRepository
 import com.alexdeturris.demo.banking_service.repository.TransactionSnapshotRepository
+import com.alexdeturris.demo.banking_service.service.BalanceService
 import com.alexdeturris.demo.banking_service.service.GoalAccountService
 import com.alexdeturris.demo.banking_service.service.MainAccountService
 import com.alexdeturris.demo.banking_service.util.TestFixtures
@@ -60,6 +61,9 @@ class GoalAccountCreationIntegrationTest {
 
     @Autowired
     private lateinit var transactionManager: PlatformTransactionManager
+
+    @Autowired
+    private lateinit var balanceService: BalanceService
 
     @Nested
     inner class HappyPaths {
@@ -320,6 +324,46 @@ class GoalAccountCreationIntegrationTest {
             assertThat(goalAccountRepository.countByMainAccountIdAndStatus(mainAccount.id, AccountStatus.ACTIVE)).isZero()
         }
 
+        @Test
+        fun `Given two concurrent funded goal account creations exceeding the main account balance When both run Then only one succeeds and the balance does not go negative`() {
+            // Given
+            val customerId = generateCustomerId()
+            val initialBalance = BigDecimal("80")
+            `Arrange customer in db`(customerId, TestFixtures.TIMESTAMP)
+            val mainAccount =
+                mainAccountService.create(
+                    generateMainAccountCreationRequest(customerId = customerId, amount = BigDecimal("100")),
+                )
+            val first =
+                generateGoalAccountCreationRequest(
+                    customerId = customerId,
+                    mainAccountId = mainAccount.id,
+                    initialBalance = initialBalance,
+                )
+            val second =
+                generateGoalAccountCreationRequest(
+                    customerId = customerId,
+                    mainAccountId = mainAccount.id,
+                    initialBalance = initialBalance,
+                )
+            val startLatch = CountDownLatch(1)
+            val executor = Executors.newFixedThreadPool(2)
+
+            // When
+            val firstOutcome = executor.submit<GoalAccountCreationOutcome> { `Create goal account in its own transaction`(first, startLatch) }
+            val secondOutcome = executor.submit<GoalAccountCreationOutcome> { `Create goal account in its own transaction`(second, startLatch) }
+            startLatch.countDown()
+            val firstResult = firstOutcome.get(10, TimeUnit.SECONDS)
+            val secondResult = secondOutcome.get(10, TimeUnit.SECONDS)
+            executor.shutdown()
+
+            // Then
+            val succeeded = listOf(firstResult, secondResult).count { it is GoalAccountCreationOutcome.Created }
+            assertThat(succeeded).isEqualTo(1)
+            assertThat(balanceService.getMainAccountBalance(mainAccount.id)).isEqualByComparingTo(BigDecimal("20"))
+            assertThat(goalAccountRepository.countByMainAccountIdAndStatus(mainAccount.id, AccountStatus.ACTIVE)).isEqualTo(1)
+        }
+
         private fun `Create goal account in its own transaction`(
             request: GoalAccountCreationRequest,
             startLatch: CountDownLatch?,
@@ -333,6 +377,8 @@ class GoalAccountCreationIntegrationTest {
                 val account = requireNotNull(transactionTemplate.execute { goalAccountService.create(request) })
                 GoalAccountCreationOutcome.Created(account.id)
             } catch (exception: DataIntegrityViolationException) {
+                GoalAccountCreationOutcome.Rejected
+            } catch (exception: ValidationException) {
                 GoalAccountCreationOutcome.Rejected
             }
         }

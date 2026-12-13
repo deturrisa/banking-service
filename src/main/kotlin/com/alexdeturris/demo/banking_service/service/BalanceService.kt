@@ -1,7 +1,5 @@
 package com.alexdeturris.demo.banking_service.service
 
-import com.alexdeturris.demo.banking_service.entity.TransactionSnapshot
-import com.alexdeturris.demo.banking_service.entity.TransactionType
 import com.alexdeturris.demo.banking_service.repository.TransactionSnapshotRepository
 import com.alexdeturris.demo.banking_service.util.toScale2
 import org.springframework.stereotype.Service
@@ -12,30 +10,21 @@ import java.util.UUID
 class BalanceService(
     private val transactionSnapshotRepository: TransactionSnapshotRepository,
 ) {
-    fun getMainAccountBalance(mainAccountId: UUID): BigDecimal =
-        balanceOf(transactionSnapshotRepository.findAllByAccountId(mainAccountId))
+    fun getMainAccountBalance(mainAccountId: UUID): BigDecimal = balanceOf(mainAccountId)
 
-    fun getGoalAccountBalance(goalAccountId: UUID): BigDecimal =
-        balanceOf(transactionSnapshotRepository.findAllByAccountId(goalAccountId))
+    fun getGoalAccountBalance(goalAccountId: UUID): BigDecimal = balanceOf(goalAccountId)
 
     fun getGoalAccountBalances(goalAccountIds: List<UUID>): Map<UUID, BigDecimal> {
         if (goalAccountIds.isEmpty()) return emptyMap()
         val balancesByAccount =
             transactionSnapshotRepository
-                .findAllByAccountIdIn(goalAccountIds)
-                .groupBy(TransactionSnapshot::accountId)
-                .mapValues { (_, snapshots) -> balanceOf(snapshots) }
+                .sumBalancesByAccountIds(goalAccountIds)
+                .associate { it.accountId to it.balance }
         return goalAccountIds.associateWith { accountId ->
-            balancesByAccount[accountId] ?: BigDecimal.ZERO.toScale2()
+            (balancesByAccount[accountId] ?: BigDecimal.ZERO).toScale2()
         }
     }
 
-    private fun balanceOf(snapshots: List<TransactionSnapshot>): BigDecimal =
-        snapshots
-            .fold(BigDecimal.ZERO) { balance, snapshot ->
-                when (snapshot.type) {
-                    TransactionType.CREDIT -> balance.add(snapshot.amount)
-                    TransactionType.DEBIT -> balance.subtract(snapshot.amount)
-                }
-            }.toScale2()
+    private fun balanceOf(accountId: UUID): BigDecimal =
+        (transactionSnapshotRepository.sumBalanceByAccountId(accountId) ?: BigDecimal.ZERO).toScale2()
 }

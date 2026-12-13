@@ -64,3 +64,4 @@ CREATE TABLE IF NOT EXISTS transaction_snapshot (
 
 CREATE INDEX IF NOT EXISTS idx_transaction_snapshot_account_id ON transaction_snapshot (account_id);
 CREATE INDEX IF NOT EXISTS idx_goal_account_main_account_id ON goal_account (main_account_id);
+CREATE INDEX IF NOT EXISTS idx_goal_account_customer_id ON goal_account (customer_id);

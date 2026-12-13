@@ -1,9 +1,7 @@
 package com.alexdeturris.demo.banking_service.service
 
-import com.alexdeturris.demo.banking_service.entity.TransactionType
+import com.alexdeturris.demo.banking_service.repository.AccountBalance
 import com.alexdeturris.demo.banking_service.repository.TransactionSnapshotRepository
-import com.alexdeturris.demo.banking_service.util.TestFixtures.generateRequestId
-import com.alexdeturris.demo.banking_service.util.TestFixtures.generateTransactionSnapshot
 import com.alexdeturris.demo.banking_service.util.UnitTest
 import com.nhaarman.mockitokotlin2.any
 import com.nhaarman.mockitokotlin2.never
@@ -22,17 +20,10 @@ class BalanceServiceTest {
     private val service = BalanceService(transactionSnapshotRepository)
 
     @Test
-    fun `Given a main account with credit and debit snapshots When balance is requested Then the balance is the sum of credits minus debits`() {
+    fun `Given an aggregated balance When the main account balance is requested Then the aggregated balance is returned`() {
         // Given
         val accountId = UUID.randomUUID()
-        whenever(transactionSnapshotRepository.findAllByAccountId(accountId))
-            .thenReturn(
-                listOf(
-                    generateTransactionSnapshot(accountId = accountId, type = TransactionType.CREDIT, amount = BigDecimal("10000"), requestId = generateRequestId()),
-                    generateTransactionSnapshot(accountId = accountId, type = TransactionType.DEBIT, amount = BigDecimal("2500"), requestId = generateRequestId()),
-                    generateTransactionSnapshot(accountId = accountId, type = TransactionType.CREDIT, amount = BigDecimal("500"), requestId = generateRequestId()),
-                ),
-            )
+        whenever(transactionSnapshotRepository.sumBalanceByAccountId(accountId)).thenReturn(BigDecimal("8000"))
 
         // When
         val balance = service.getMainAccountBalance(accountId)
@@ -42,10 +33,10 @@ class BalanceServiceTest {
     }
 
     @Test
-    fun `Given a main account with no transaction history When balance is requested Then the balance is zero`() {
+    fun `Given no aggregated balance When the main account balance is requested Then a zero balance is returned`() {
         // Given
         val accountId = UUID.randomUUID()
-        whenever(transactionSnapshotRepository.findAllByAccountId(accountId)).thenReturn(emptyList())
+        whenever(transactionSnapshotRepository.sumBalanceByAccountId(accountId)).thenReturn(null)
 
         // When
         val balance = service.getMainAccountBalance(accountId)
@@ -55,34 +46,41 @@ class BalanceServiceTest {
     }
 
     @Test
-    fun `Given snapshots belonging to other accounts When balance is requested Then only the account's own history is summed`() {
+    fun `Given an aggregated balance When the goal account balance is requested Then the aggregated balance is returned`() {
         // Given
-        val accountId = UUID.randomUUID()
-        val otherAccountId = UUID.randomUUID()
-        val snapshot = generateTransactionSnapshot(accountId = accountId, type = TransactionType.CREDIT, amount = BigDecimal("500"))
-        whenever(transactionSnapshotRepository.findAllByAccountId(accountId))
-            .thenReturn(listOf(snapshot))
+        val goalAccountId = UUID.randomUUID()
+        whenever(transactionSnapshotRepository.sumBalanceByAccountId(goalAccountId)).thenReturn(BigDecimal("1250"))
 
         // When
-        val balance = service.getMainAccountBalance(accountId)
+        val balance = service.getGoalAccountBalance(goalAccountId)
 
         // Then
-        assertThat(balance).isEqualByComparingTo(BigDecimal("500"))
-        verify(transactionSnapshotRepository).findAllByAccountId(accountId)
-        verify(transactionSnapshotRepository, never()).findAllByAccountId(otherAccountId)
+        assertThat(balance).isEqualByComparingTo(BigDecimal("1250"))
     }
 
     @Test
-    fun `Given several goal accounts When their balances are requested together Then each balance is derived from its own snapshots in a single query`() {
+    fun `Given no aggregated balance When the goal account balance is requested Then a zero balance is returned`() {
+        // Given
+        val goalAccountId = UUID.randomUUID()
+        whenever(transactionSnapshotRepository.sumBalanceByAccountId(goalAccountId)).thenReturn(null)
+
+        // When
+        val balance = service.getGoalAccountBalance(goalAccountId)
+
+        // Then
+        assertThat(balance).isEqualByComparingTo(BigDecimal.ZERO)
+    }
+
+    @Test
+    fun `Given several goal accounts When their balances are requested together Then a single aggregated query is used`() {
         // Given
         val firstGoalId = UUID.randomUUID()
         val secondGoalId = UUID.randomUUID()
-        whenever(transactionSnapshotRepository.findAllByAccountIdIn(listOf(firstGoalId, secondGoalId)))
+        whenever(transactionSnapshotRepository.sumBalancesByAccountIds(listOf(firstGoalId, secondGoalId)))
             .thenReturn(
                 listOf(
-                    generateTransactionSnapshot(accountId = firstGoalId, type = TransactionType.CREDIT, amount = BigDecimal("3000"), requestId = generateRequestId()),
-                    generateTransactionSnapshot(accountId = firstGoalId, type = TransactionType.DEBIT, amount = BigDecimal("500"), requestId = generateRequestId()),
-                    generateTransactionSnapshot(accountId = secondGoalId, type = TransactionType.CREDIT, amount = BigDecimal("2000"), requestId = generateRequestId()),
+                    accountBalance(firstGoalId, BigDecimal("2500")),
+                    accountBalance(secondGoalId, BigDecimal("2000")),
                 ),
             )
 
@@ -93,22 +91,24 @@ class BalanceServiceTest {
         assertThat(result).hasSize(2)
         assertThat(result[firstGoalId]).isEqualByComparingTo(BigDecimal("2500"))
         assertThat(result[secondGoalId]).isEqualByComparingTo(BigDecimal("2000"))
-        verify(transactionSnapshotRepository).findAllByAccountIdIn(listOf(firstGoalId, secondGoalId))
-        verify(transactionSnapshotRepository, never()).findAllByAccountId(any())
+        verify(transactionSnapshotRepository).sumBalancesByAccountIds(listOf(firstGoalId, secondGoalId))
+        verify(transactionSnapshotRepository, never()).sumBalanceByAccountId(any())
     }
 
     @Test
-    fun `Given a goal account with no transaction history When its balance is requested Then a zero balance is returned`() {
+    fun `Given a goal account absent from the aggregated result When balances are requested Then a zero balance is returned for it`() {
         // Given
         val fundedGoalId = UUID.randomUUID()
         val emptyGoalId = UUID.randomUUID()
-        whenever(transactionSnapshotRepository.findAllByAccountIdIn(listOf(fundedGoalId, emptyGoalId)))
-            .thenReturn(listOf(generateTransactionSnapshot(accountId = fundedGoalId, type = TransactionType.CREDIT, amount = BigDecimal("3000"), requestId = generateRequestId())))
+        whenever(transactionSnapshotRepository.sumBalancesByAccountIds(listOf(fundedGoalId, emptyGoalId)))
+            .thenReturn(listOf(accountBalance(fundedGoalId, BigDecimal("3000"))))
 
         // When
         val result = service.getGoalAccountBalances(listOf(fundedGoalId, emptyGoalId))
 
         // Then
+        assertThat(result).containsOnlyKeys(fundedGoalId, emptyGoalId)
+        assertThat(result[fundedGoalId]).isEqualByComparingTo(BigDecimal("3000"))
         assertThat(result[emptyGoalId]).isEqualByComparingTo(BigDecimal.ZERO)
     }
 
@@ -119,6 +119,14 @@ class BalanceServiceTest {
 
         // Then
         assertThat(result).isEmpty()
-        verify(transactionSnapshotRepository, never()).findAllByAccountIdIn(any())
+        verify(transactionSnapshotRepository, never()).sumBalancesByAccountIds(any())
+    }
+
+    private fun accountBalance(
+        id: UUID,
+        value: BigDecimal,
+    ) = object : AccountBalance {
+        override val accountId: UUID = id
+        override val balance: BigDecimal = value
     }
 }

@@ -14,6 +14,7 @@ import com.alexdeturris.demo.banking_service.repository.CustomerRepository
 import com.alexdeturris.demo.banking_service.repository.GoalAccountRepository
 import com.alexdeturris.demo.banking_service.repository.MainAccountRepository
 import com.alexdeturris.demo.banking_service.repository.TransactionSnapshotRepository
+import com.alexdeturris.demo.banking_service.service.BalanceService
 import com.alexdeturris.demo.banking_service.service.GoalAccountService
 import com.alexdeturris.demo.banking_service.service.MainAccountService
 import com.alexdeturris.demo.banking_service.util.TestFixtures
@@ -60,6 +61,9 @@ class GoalAccountCloseIntegrationTest {
 
     @Autowired
     private lateinit var transactionManager: PlatformTransactionManager
+
+    @Autowired
+    private lateinit var balanceService: BalanceService
 
     @Nested
     inner class HappyPaths {
@@ -136,6 +140,44 @@ class GoalAccountCloseIntegrationTest {
             assertThat(transactionSnapshotRepository.findAllByAccountId(goalAccount.id))
                 .filteredOn { it.operationType == OperationType.CLOSE_GOAL_ACCOUNT }
                 .hasSize(1)
+        }
+
+        @Test
+        fun `Given two concurrent close requests for the same goal account with different request ids When both run Then only one succeeds and the balance is swept once`() {
+            // Given
+            val customerId = generateCustomerId()
+            val initialBalance = BigDecimal("4000")
+            `Arrange customer in db`(customerId, TestFixtures.TIMESTAMP)
+            val mainAccount = mainAccountService.create(generateMainAccountCreationRequest(customerId = customerId))
+            val goalAccount =
+                goalAccountService.create(
+                    generateGoalAccountCreationRequest(
+                        customerId = customerId,
+                        mainAccountId = mainAccount.id,
+                        initialBalance = initialBalance,
+                    ),
+                )
+            val first = generateGoalAccountCloseRequest(goalAccountId = goalAccount.id, customerId = customerId)
+            val second = generateGoalAccountCloseRequest(goalAccountId = goalAccount.id, customerId = customerId)
+            val startLatch = CountDownLatch(1)
+            val executor = Executors.newFixedThreadPool(2)
+
+            // When
+            val firstOutcome = executor.submit<GoalAccountCloseOutcome> { `Close goal account in its own transaction`(first, startLatch) }
+            val secondOutcome = executor.submit<GoalAccountCloseOutcome> { `Close goal account in its own transaction`(second, startLatch) }
+            startLatch.countDown()
+            val firstResult = firstOutcome.get(10, TimeUnit.SECONDS)
+            val secondResult = secondOutcome.get(10, TimeUnit.SECONDS)
+            executor.shutdown()
+
+            // Then
+            val succeeded = listOf(firstResult, secondResult).count { it is GoalAccountCloseOutcome.Closed }
+            assertThat(succeeded).isEqualTo(1)
+            assertThat(goalAccountRepository.findById(goalAccount.id).orElseThrow().status).isEqualTo(AccountStatus.CLOSED)
+            assertThat(transactionSnapshotRepository.findAllByAccountId(goalAccount.id))
+                .filteredOn { it.operationType == OperationType.CLOSE_GOAL_ACCOUNT }
+                .hasSize(1)
+            assertThat(balanceService.getMainAccountBalance(mainAccount.id)).isEqualByComparingTo(BigDecimal("10000"))
         }
 
         @Test

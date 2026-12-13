@@ -11,6 +11,7 @@ import com.alexdeturris.demo.banking_service.model.GoalAccount
 import com.alexdeturris.demo.banking_service.model.GoalAccountCloseRequest
 import com.alexdeturris.demo.banking_service.model.GoalAccountCreationRequest
 import com.alexdeturris.demo.banking_service.repository.GoalAccountRepository
+import com.alexdeturris.demo.banking_service.repository.MainAccountRepository
 import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
@@ -25,6 +26,7 @@ class GoalAccountService(
     private val transactionService: TransactionService,
     private val currencyProperties: CurrencyProperties,
     private val balanceService: BalanceService,
+    private val mainAccountRepository: MainAccountRepository,
 ) {
     private val logger = LoggerFactory.getLogger(this::class.java)
 
@@ -37,6 +39,7 @@ class GoalAccountService(
                 operationType = OperationType.CREATE_GOAL_ACCOUNT,
                 findCompleted = { findGoalAccountByRequestId() },
                 action = {
+                    mainAccountRepository.lockById(mainAccountId)
                     validateRequest()
                     GoalAccountEntity
                         .from(request, clock.instant())
@@ -60,6 +63,7 @@ class GoalAccountService(
                 operationType = OperationType.CLOSE_GOAL_ACCOUNT,
                 findCompleted = { findClosedGoalAccountByRequestId() },
                 action = {
+                    repository.lockById(goalAccountId)
                     validateRequest()
                     findGoalAccount(goalAccountId)
                         .run {

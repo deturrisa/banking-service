@@ -57,7 +57,7 @@ class MainAccountCreationIntegrationTest {
 
         val savedSnapshot = transactionSnapshotRepository.findAllByRequestId(request.requestId).single()
         assertThat(savedSnapshot).isNotNull
-        assertThat(savedSnapshot!!.type).isEqualTo(TransactionType.CREDIT)
+        assertThat(savedSnapshot.type).isEqualTo(TransactionType.CREDIT)
         assertThat(savedSnapshot.operationType).isEqualTo(OperationType.CREATE_MAIN_ACCOUNT)
         assertThat(savedSnapshot.status).isEqualTo(TransactionStatus.COMPLETED)
         assertThat(savedSnapshot.amount).isEqualByComparingTo(BigDecimal("10000"))

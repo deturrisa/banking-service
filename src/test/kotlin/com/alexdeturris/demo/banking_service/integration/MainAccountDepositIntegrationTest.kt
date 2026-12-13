@@ -55,7 +55,7 @@ class MainAccountDepositIntegrationTest {
         // Then
         val savedSnapshot = transactionSnapshotRepository.findAllByRequestId(request.requestId).single()
         assertThat(savedSnapshot).isNotNull
-        assertThat(savedSnapshot!!.id).isEqualTo(result.id)
+        assertThat(savedSnapshot.id).isEqualTo(result.id)
         assertThat(savedSnapshot.type).isEqualTo(TransactionType.CREDIT)
         assertThat(savedSnapshot.operationType).isEqualTo(OperationType.DEPOSIT)
         assertThat(savedSnapshot.status).isEqualTo(TransactionStatus.COMPLETED)
