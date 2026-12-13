@@ -9,7 +9,7 @@ CREATE TABLE IF NOT EXISTS customer (
 CREATE TABLE IF NOT EXISTS main_account (
     id             UUID                     NOT NULL,
     customer_id    VARCHAR(10)                      NOT NULL,
-    account_number VARCHAR(34)              NOT NULL,
+    account_number VARCHAR(19)              NOT NULL,
     status         VARCHAR(16)              NOT NULL,
     denomination   VARCHAR(3)               NOT NULL,
     request_id     VARCHAR(64)              NOT NULL,

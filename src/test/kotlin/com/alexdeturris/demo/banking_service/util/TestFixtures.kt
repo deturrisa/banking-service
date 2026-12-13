@@ -1,5 +1,6 @@
 package com.alexdeturris.demo.banking_service.util
 
+import com.alexdeturris.demo.banking_service.component.AccountNumberGenerator
 import com.alexdeturris.demo.banking_service.entity.AccountStatus
 import com.alexdeturris.demo.banking_service.entity.GoalAccountEntity
 import com.alexdeturris.demo.banking_service.entity.MainAccountEntity
@@ -50,7 +51,7 @@ object TestFixtures {
     ) = MainAccountEntity(
         id = UUID.randomUUID(),
         customerId = request.customerId,
-        accountNumber = UUID.randomUUID().toString().replace("-", ""),
+        accountNumber = generateAccountNumber(),
         status = status,
         denomination = request.denomination,
         requestId = request.requestId,
@@ -61,7 +62,7 @@ object TestFixtures {
     fun generateMainAccount(
         id: UUID = UUID.randomUUID(),
         customerId: String = generateCustomerId(),
-        accountNumber: String = UUID.randomUUID().toString(),
+        accountNumber: String = generateAccountNumber(),
         status: AccountStatus = AccountStatus.ACTIVE,
         denomination: String = "PHP",
         createdAt: Instant = TIMESTAMP,
@@ -173,4 +174,6 @@ object TestFixtures {
         amount = amount,
         clientTimestamp = clientTimestamp,
     )
+
+    private fun generateAccountNumber(): String = AccountNumberGenerator().generate()
 }

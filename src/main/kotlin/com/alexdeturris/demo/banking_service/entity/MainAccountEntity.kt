@@ -1,5 +1,7 @@
 package com.alexdeturris.demo.banking_service.entity
 
+import com.alexdeturris.demo.banking_service.component.AccountNumberGenerator
+import com.alexdeturris.demo.banking_service.component.AccountNumberGenerator.Companion.ACCOUNT_NUMBER_LENGTH
 import com.alexdeturris.demo.banking_service.listener.MainAccountEntityListener
 import com.alexdeturris.demo.banking_service.model.MainAccountCreationRequest
 import jakarta.persistence.Column
@@ -22,8 +24,8 @@ class MainAccountEntity(
     val id: UUID,
     @Column(name = "customer_id", nullable = false, updatable = false)
     val customerId: String,
-    @Column(name = "account_number", nullable = false, length = 34)
-    val accountNumber: String, // TODO replace with luhn algorithm
+    @Column(name = "account_number", nullable = false, length = ACCOUNT_NUMBER_LENGTH, unique = true)
+    val accountNumber: String,
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false, length = 16)
     val status: AccountStatus,
@@ -44,7 +46,7 @@ class MainAccountEntity(
             MainAccountEntity(
                 id = UUID.randomUUID(),
                 customerId = customerId,
-                accountNumber = UUID.randomUUID().toString().replace("-", ""),
+                accountNumber = AccountNumberGenerator().generate(),
                 status = AccountStatus.ACTIVE,
                 denomination = denomination,
                 requestId = requestId,
