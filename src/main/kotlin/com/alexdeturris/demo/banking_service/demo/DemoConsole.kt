@@ -22,7 +22,7 @@ class DemoConsole(
         number: Int,
         label: String,
     ) {
-        Thread.sleep(DemoArguments.casePauseMillis(applicationArguments.nonOptionArgs))
+        Thread.sleep(DemoArguments.caseDelay(applicationArguments).toMillis())
         println()
         println(RULE)
         println("CASE $number: $label")

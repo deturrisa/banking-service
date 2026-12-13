@@ -16,6 +16,7 @@ import com.alexdeturris.demo.banking_service.service.AccountQueryService
 import com.alexdeturris.demo.banking_service.service.GoalAccountService
 import com.alexdeturris.demo.banking_service.service.MainAccountService
 import com.alexdeturris.demo.banking_service.service.TransferService
+import org.springframework.boot.ApplicationArguments
 import org.springframework.boot.CommandLineRunner
 import org.springframework.stereotype.Component
 import java.math.BigDecimal
@@ -29,9 +30,10 @@ class UnhappyPathDemoRunner(
     private val goalAccountService: GoalAccountService,
     private val transferService: TransferService,
     private val accountQueryService: AccountQueryService,
+    private val applicationArguments: ApplicationArguments,
 ) : CommandLineRunner {
     override fun run(vararg args: String) {
-        if (!DemoArguments.runsUnhappy(args.toList())) return
+        if (!DemoArguments.runsUnhappy(applicationArguments)) return
 
         console.banner(
             "Starting unhappy path demo",
