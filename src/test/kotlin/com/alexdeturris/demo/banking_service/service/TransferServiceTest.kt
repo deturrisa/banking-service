@@ -1,5 +1,6 @@
 package com.alexdeturris.demo.banking_service.service
 
+import com.alexdeturris.demo.banking_service.component.AccountTypeResolver
 import com.alexdeturris.demo.banking_service.entity.OperationType
 import com.alexdeturris.demo.banking_service.entity.TransactionSnapshot
 import com.alexdeturris.demo.banking_service.exception.ErrorCode
@@ -7,6 +8,7 @@ import com.alexdeturris.demo.banking_service.exception.IdempotencyConflictExcept
 import com.alexdeturris.demo.banking_service.exception.ValidationException
 import com.alexdeturris.demo.banking_service.repository.GoalAccountRepository
 import com.alexdeturris.demo.banking_service.repository.MainAccountRepository
+import com.alexdeturris.demo.banking_service.repository.TransactionSnapshotRepository
 import com.alexdeturris.demo.banking_service.util.TestFixtures.TIMESTAMP
 import com.alexdeturris.demo.banking_service.util.TestFixtures.generateTransactionSnapshot
 import com.alexdeturris.demo.banking_service.util.TestFixtures.generateTransferRequest
@@ -14,11 +16,15 @@ import com.alexdeturris.demo.banking_service.util.UnitTest
 import com.nhaarman.mockitokotlin2.any
 import com.nhaarman.mockitokotlin2.doThrow
 import com.nhaarman.mockitokotlin2.eq
+import com.nhaarman.mockitokotlin2.never
+import com.nhaarman.mockitokotlin2.verify
 import com.nhaarman.mockitokotlin2.whenever
+import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.mockito.Mockito.mock
+import java.math.BigDecimal
 import java.time.Clock
 
 @UnitTest
@@ -35,14 +41,17 @@ class TransferServiceTest {
 
     private val idempotentExecutor: IdempotentExecutor = mock()
 
+    private val transactionSnapshotRepository: TransactionSnapshotRepository = mock()
+
+    private val accountTypeResolver: AccountTypeResolver = mock()
+
     private val service: TransferService by lazy {
         TransferService(
-            clock = clock,
-            mainAccountRepository = mainAccountRepository,
-            goalAccountRepository = goalAccountRepository,
             validationService = validationService,
             transactionService = transactionService,
             idempotentExecutor = idempotentExecutor,
+            transactionSnapshotRepository = transactionSnapshotRepository,
+            accountTypeResolver = accountTypeResolver,
         )
     }
 
@@ -56,13 +65,18 @@ class TransferServiceTest {
     @Test
     fun `Given a valid transfer request When transfer is executed Then both ledger legs are posted`() {
         // Given
-        val request = generateTransferRequest()
+        val request = generateTransferRequest(amount = BigDecimal("1000"))
+        val sourceSnapshot = generateTransactionSnapshot(operationType = OperationType.TRANSFER, requestId = request.requestId)
+        whenever(transactionService.postTransferTransactions(request.requestId, request.sourceAccountId, request.destinationAccountId, request.amount))
+            .thenReturn(sourceSnapshot)
 
         // When
-        service.transfer(request)
+        val result = service.transfer(request)
 
         // Then
-        TODO("BIG-170: assert the DEBIT leg on the source and CREDIT leg on the destination are posted in one saveAll")
+        assertThat(result).isEqualTo(sourceSnapshot)
+        verify(validationService).validate(request)
+        verify(transactionService).postTransferTransactions(request.requestId, request.sourceAccountId, request.destinationAccountId, request.amount)
     }
 
     @Test
@@ -77,7 +91,8 @@ class TransferServiceTest {
         val result = service.transfer(request)
 
         // Then
-        TODO("BIG-170: assert the idempotent replay returns the original snapshot and posts no new legs")
+        assertThat(result).isSameAs(existingSnapshot)
+        verify(transactionService, never()).postTransferTransactions(any(), any(), any(), any())
     }
 
     @Test
@@ -92,7 +107,8 @@ class TransferServiceTest {
         val thrown = assertThrows<IdempotencyConflictException> { service.transfer(request) }
 
         // Then
-        TODO("BIG-170: assert the conflict error code is surfaced")
+        assertThat(thrown.errorCode).isEqualTo(ErrorCode.IDEMPOTENCY_KEY_CONFLICT.code)
+        verify(transactionService, never()).postTransferTransactions(any(), any(), any(), any())
     }
 
     @Test
@@ -105,6 +121,7 @@ class TransferServiceTest {
         val thrown = assertThrows<ValidationException> { service.transfer(request) }
 
         // Then
-        TODO("BIG-170: assert validation runs inside the idempotent action block")
+        assertThat(thrown.errorCode).isEqualTo(ErrorCode.INVALID_FIELD.code)
+        verify(transactionService, never()).postTransferTransactions(any(), any(), any(), any())
     }
 }

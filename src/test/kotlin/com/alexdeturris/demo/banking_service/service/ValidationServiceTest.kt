@@ -506,7 +506,7 @@ class ValidationServiceTest {
         whenever(customerRepository.existsById(customerId)).thenReturn(true)
         whenever(accountResolver.resolve(mainAccount.id)).thenReturn(ResolvedAccount.Main(mainAccount))
         whenever(accountResolver.resolve(goalAccount.id)).thenReturn(ResolvedAccount.Goal(goalAccount))
-        whenever(balanceService.getMainAccountBalance(mainAccount.id)).thenReturn(BigDecimal("5000"))
+        whenever(balanceService.getMainAccountBalance(mainAccount.id)).thenReturn(BigDecimal("10000"))
 
         // When / Then
         assertDoesNotThrow { service.validate(request) }
@@ -596,6 +596,7 @@ class ValidationServiceTest {
         val request = generateTransferRequest(customerId = customerId, sourceAccountId = mainAccount.id)
         whenever(customerRepository.existsById(customerId)).thenReturn(true)
         whenever(accountResolver.resolve(mainAccount.id)).thenReturn(ResolvedAccount.Main(mainAccount))
+        whenever(balanceService.getMainAccountBalance(mainAccount.id)).thenReturn(BigDecimal("10000"))
         whenever(accountResolver.resolve(request.destinationAccountId)).thenReturn(null)
 
         // When
@@ -620,6 +621,7 @@ class ValidationServiceTest {
             )
         whenever(customerRepository.existsById(customerId)).thenReturn(true)
         whenever(accountResolver.resolve(otherCustomerMainAccount.id)).thenReturn(ResolvedAccount.Main(otherCustomerMainAccount))
+        whenever(balanceService.getMainAccountBalance(otherCustomerMainAccount.id)).thenReturn(BigDecimal("10000"))
 
         // When
         val thrown = assertThrows<ValidationException> { service.validate(request) }
@@ -648,6 +650,7 @@ class ValidationServiceTest {
         whenever(customerRepository.existsById(customerId)).thenReturn(true)
         whenever(accountResolver.resolve(mainAccount.id)).thenReturn(ResolvedAccount.Main(mainAccount))
         whenever(accountResolver.resolve(closedGoalAccount.id)).thenReturn(ResolvedAccount.Goal(closedGoalAccount))
+        whenever(balanceService.getMainAccountBalance(mainAccount.id)).thenReturn(BigDecimal("10000"))
 
         // When
         val thrown = assertThrows<ValidationException> { service.validate(request) }

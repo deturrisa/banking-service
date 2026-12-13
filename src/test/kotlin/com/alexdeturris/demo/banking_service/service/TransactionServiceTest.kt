@@ -161,6 +161,55 @@ class TransactionServiceTest {
     }
 
     @Test
+    fun `Given a source and destination account When the transfer is posted Then a debit on the source and a credit on the destination are recorded as a pair`() {
+        // Given
+        val expectedRequestId = generateRequestId()
+        val sourceAccountId = UUID.randomUUID()
+        val destinationAccountId = UUID.randomUUID()
+        val transferAmount = BigDecimal("1000")
+
+        // When
+        service.postTransferTransactions(expectedRequestId, sourceAccountId, destinationAccountId, transferAmount)
+
+        // Then
+        verify(transactionSnapshotRepository).saveAll(
+            argThat { snapshots: List<TransactionSnapshot> ->
+                snapshots.size == 2 &&
+                    snapshots.single { it.type == TransactionType.DEBIT }.run {
+                        accountId == sourceAccountId &&
+                            amount == BigDecimal("1000.00") &&
+                            operationType == OperationType.TRANSFER &&
+                            status == TransactionStatus.COMPLETED &&
+                            requestId == expectedRequestId &&
+                            timestamp == TIMESTAMP
+                    } &&
+                    snapshots.single { it.type == TransactionType.CREDIT }.run {
+                        accountId == destinationAccountId &&
+                            amount == BigDecimal("1000.00") &&
+                            operationType == OperationType.TRANSFER &&
+                            status == TransactionStatus.COMPLETED &&
+                            requestId == "$expectedRequestId-CREDIT" &&
+                            timestamp == TIMESTAMP
+                    }
+            },
+        )
+    }
+
+    @Test
+    fun `Given a transfer When the transfer is posted Then the source leg snapshot is returned`() {
+        // Given
+        val expectedRequestId = generateRequestId()
+        val sourceAccountId = UUID.randomUUID()
+        val destinationAccountId = UUID.randomUUID()
+
+        // When
+        val result = service.postTransferTransactions(expectedRequestId, sourceAccountId, destinationAccountId, BigDecimal("1000"))
+
+        // Then
+        assertThat(result.run { accountId to type }).isEqualTo(sourceAccountId to TransactionType.DEBIT)
+    }
+
+    @Test
     fun `Given a goal account creation request without an initial balance When goal account creation transactions are posted Then only a zero-amount credit snapshot is recorded`() {
         // Given
         val request = generateGoalAccountCreationRequest(initialBalance = null)

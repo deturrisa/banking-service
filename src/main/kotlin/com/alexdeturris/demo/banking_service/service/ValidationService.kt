@@ -77,9 +77,9 @@ class ValidationService(
             validateCustomerExists(customerId)
             validateSourceAndDestinationAreDifferent()
             validateAmountPositive()
-            resolveTransferAccount(sourceAccountId, customerId)
+            val sourceAccount = resolveTransferAccount(sourceAccountId, customerId)
+            validateSufficientFundsForSource(sourceAccount, amount)
             resolveTransferAccount(destinationAccountId, customerId)
-            validateMainAccountHasSufficientFunds(sourceAccountId, amount)
         }
 
     private fun DepositRequest.validateAmountPositive() {
@@ -121,15 +121,17 @@ class ValidationService(
     private fun resolveTransferAccount(
         accountId: UUID,
         customerId: String,
-    ) {
+    ): ResolvedAccount =
         when (val resolvedAccount = accountResolver.resolve(accountId)) {
             is ResolvedAccount.Main -> {
                 validateMainAccountOwnership(resolvedAccount.account, customerId)
+                resolvedAccount
             }
 
             is ResolvedAccount.Goal -> {
                 validateGoalAccountOwnership(resolvedAccount.account, customerId)
                 validateGoalAccountActive(resolvedAccount.account)
+                resolvedAccount
             }
 
             null -> {
@@ -138,6 +140,28 @@ class ValidationService(
                     message = "Account '$accountId' does not exist",
                 )
             }
+        }
+
+    private fun validateSufficientFundsForSource(
+        sourceAccount: ResolvedAccount,
+        amount: BigDecimal,
+    ) {
+        when (sourceAccount) {
+            is ResolvedAccount.Main -> validateMainAccountHasSufficientFunds(sourceAccount.id, amount)
+            is ResolvedAccount.Goal -> validateGoalAccountHasSufficientFunds(sourceAccount.id, amount)
+        }
+    }
+
+    private fun validateGoalAccountHasSufficientFunds(
+        accountId: UUID,
+        amount: BigDecimal,
+    ) {
+        val balance = balanceService.getGoalAccountBalance(accountId)
+        if (balance.compareTo(amount) < 0) {
+            throw ValidationException(
+                errorCode = ErrorCode.INSUFFICIENT_FUNDS.code,
+                message = "Goal account '$accountId' balance $balance is insufficient for $amount",
+            )
         }
     }
 

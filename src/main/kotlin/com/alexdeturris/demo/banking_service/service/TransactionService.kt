@@ -120,6 +120,39 @@ class TransactionService(
         transactionSnapshotRepository.saveAll(listOfNotNull(credit, debit))
     }
 
+    fun postTransferTransactions(
+        requestId: String,
+        sourceAccountId: UUID,
+        destinationAccountId: UUID,
+        amount: BigDecimal,
+    ): TransactionSnapshot {
+        logger.info("Posting transactions for operation ${OperationType.TRANSFER} with requestId: $requestId")
+        val legs =
+            listOf(
+                TransactionSnapshot(
+                    id = UUID.randomUUID(),
+                    type = TransactionType.DEBIT,
+                    accountId = sourceAccountId,
+                    amount = amount.toScale2(),
+                    operationType = OperationType.TRANSFER,
+                    status = TransactionStatus.COMPLETED,
+                    requestId = requestId,
+                    timestamp = clock.instant(),
+                ),
+                TransactionSnapshot(
+                    id = UUID.randomUUID(),
+                    type = TransactionType.CREDIT,
+                    accountId = destinationAccountId,
+                    amount = amount.toScale2(),
+                    operationType = OperationType.TRANSFER,
+                    status = TransactionStatus.COMPLETED,
+                    requestId = "$requestId-CREDIT",
+                    timestamp = clock.instant(),
+                ),
+            )
+        return transactionSnapshotRepository.saveAll(legs).first()
+    }
+
     fun postGoalAccountCloseSweepTransactions(
         requestId: String,
         goalAccountId: UUID,

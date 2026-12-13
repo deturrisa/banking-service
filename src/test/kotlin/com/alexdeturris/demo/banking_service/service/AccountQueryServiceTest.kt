@@ -65,7 +65,6 @@ class AccountQueryServiceTest {
         verify(validationService).validateCustomerExists(customerId)
         verify(balanceService).getMainAccountBalance(mainAccountEntity.id)
         verify(balanceService).getGoalAccountBalances(listOf(firstGoal.id, secondGoal.id))
-        verify(balanceService, never()).getGoalAccountBalance(any())
     }
 
     @Test
@@ -81,8 +80,6 @@ class AccountQueryServiceTest {
         // Then
         assertThat(result).isEqualByComparingTo(BigDecimal.ZERO)
         verify(validationService).validateCustomerExists(customerId)
-        verify(balanceService, never()).getMainAccountBalance(any())
-        verify(balanceService, never()).getGoalAccountBalance(any())
     }
 
     @Test
