@@ -63,11 +63,9 @@ class MainAccountServiceTest {
         )
     }
 
-    private val timestamp = TIMESTAMP
-
     @BeforeEach
     fun setup() {
-        whenever(clock.instant()).thenReturn(timestamp)
+        whenever(clock.instant()).thenReturn(TIMESTAMP)
         whenever(idempotentExecutor.execute<MainAccount>(any(), any(), any(), any()))
             .thenAnswer { invocation -> invocation.getArgument<() -> MainAccount>(3).invoke() }
     }

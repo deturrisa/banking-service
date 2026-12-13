@@ -12,6 +12,7 @@ import com.alexdeturris.demo.banking_service.model.GoalAccountCloseRequest
 import com.alexdeturris.demo.banking_service.model.GoalAccountCreationRequest
 import com.alexdeturris.demo.banking_service.model.MainAccount
 import com.alexdeturris.demo.banking_service.model.MainAccountCreationRequest
+import com.alexdeturris.demo.banking_service.model.TransferRequest
 import com.alexdeturris.demo.banking_service.model.WithdrawRequest
 import java.math.BigDecimal
 import java.time.Instant
@@ -151,6 +152,24 @@ object TestFixtures {
         requestId = requestId,
         customerId = customerId,
         accountId = accountId,
+        amount = amount,
+        clientTimestamp = clientTimestamp,
+    )
+
+    fun generateTransferRequest(
+        requestId: String = generateRequestId(),
+        customerId: String = generateCustomerId(),
+        denomination: String = "PHP",
+        sourceAccountId: UUID = UUID.randomUUID(),
+        destinationAccountId: UUID = UUID.randomUUID(),
+        amount: BigDecimal = BigDecimal("1000"),
+        clientTimestamp: Instant = Instant.now(),
+    ) = TransferRequest(
+        requestId = requestId,
+        customerId = customerId,
+        denomination = denomination,
+        sourceAccountId = sourceAccountId,
+        destinationAccountId = destinationAccountId,
         amount = amount,
         clientTimestamp = clientTimestamp,
     )

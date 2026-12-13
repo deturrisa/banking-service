@@ -16,6 +16,7 @@ import com.alexdeturris.demo.banking_service.util.TestFixtures.generateGoalAccou
 import com.alexdeturris.demo.banking_service.util.TestFixtures.generateGoalAccountEntity
 import com.alexdeturris.demo.banking_service.util.TestFixtures.generateMainAccountCreationRequest
 import com.alexdeturris.demo.banking_service.util.TestFixtures.generateMainAccountEntity
+import com.alexdeturris.demo.banking_service.util.TestFixtures.generateTransferRequest
 import com.alexdeturris.demo.banking_service.util.TestFixtures.generateWithdrawRequest
 import com.alexdeturris.demo.banking_service.util.UnitTest
 import com.nhaarman.mockitokotlin2.any
@@ -29,6 +30,7 @@ import org.mockito.Mockito.never
 import org.mockito.Mockito.verify
 import java.math.BigDecimal
 import java.util.Optional
+import java.util.UUID
 
 @UnitTest
 class ValidationServiceTest {
@@ -482,5 +484,174 @@ class ValidationServiceTest {
 
         // When / Then
         assertDoesNotThrow { service.validate(request) }
+    }
+
+    @Test
+    fun `Given an active main account and an active goal account owned by the customer with sufficient balance When a transfer request is sent Then no exception is thrown`() {
+        // Given
+        val customerId = generateCustomerId()
+        val mainAccount = generateMainAccountEntity(generateMainAccountCreationRequest(customerId = customerId))
+        val goalAccount = generateGoalAccountEntity(generateGoalAccountCreationRequest(customerId = customerId, mainAccountId = mainAccount.id))
+        val request =
+            generateTransferRequest(
+                customerId = customerId,
+                sourceAccountId = mainAccount.id,
+                destinationAccountId = goalAccount.id,
+                amount = BigDecimal("1000"),
+            )
+        whenever(customerRepository.existsById(customerId)).thenReturn(true)
+        whenever(mainAccountRepository.findById(mainAccount.id)).thenReturn(Optional.of(mainAccount))
+        whenever(goalAccountRepository.findById(goalAccount.id)).thenReturn(Optional.of(goalAccount))
+        whenever(balanceService.getMainAccountBalance(mainAccount.id)).thenReturn(BigDecimal("5000"))
+
+        // When / Then
+        assertDoesNotThrow { service.validate(request) }
+    }
+
+    @Test
+    fun `Given a transfer amount exceeding the source main account balance When a transfer request is sent Then insufficient funds error is thrown`() {
+        // Given
+        val customerId = generateCustomerId()
+        val mainAccount = generateMainAccountEntity(generateMainAccountCreationRequest(customerId = customerId))
+        val goalAccount = generateGoalAccountEntity(generateGoalAccountCreationRequest(customerId = customerId, mainAccountId = mainAccount.id))
+        val request =
+            generateTransferRequest(
+                customerId = customerId,
+                sourceAccountId = mainAccount.id,
+                destinationAccountId = goalAccount.id,
+                amount = BigDecimal("1000"),
+            )
+        whenever(customerRepository.existsById(customerId)).thenReturn(true)
+        whenever(mainAccountRepository.findById(mainAccount.id)).thenReturn(Optional.of(mainAccount))
+        whenever(goalAccountRepository.findById(goalAccount.id)).thenReturn(Optional.of(goalAccount))
+        whenever(balanceService.getMainAccountBalance(mainAccount.id)).thenReturn(BigDecimal("500"))
+
+        // When
+        val thrown = assertThrows<ValidationException> { service.validate(request) }
+
+        // Then
+        assertThat(thrown.errorCode).isEqualTo(ErrorCode.INSUFFICIENT_FUNDS.code)
+        assertThat(thrown.message).contains(mainAccount.id.toString())
+    }
+
+    @Test
+    fun `Given a transfer where the source and destination are the same account When a transfer request is sent Then invalid field error is thrown`() {
+        // Given
+        val customerId = generateCustomerId()
+        val accountId = UUID.randomUUID()
+        val request =
+            generateTransferRequest(
+                customerId = customerId,
+                sourceAccountId = accountId,
+                destinationAccountId = accountId,
+            )
+        whenever(customerRepository.existsById(customerId)).thenReturn(true)
+
+        // When
+        val thrown = assertThrows<ValidationException> { service.validate(request) }
+
+        // Then
+        assertThat(thrown.errorCode).isEqualTo(ErrorCode.INVALID_FIELD.code)
+    }
+
+    @Test
+    fun `Given a transfer with a non-positive amount When a transfer request is sent Then invalid field error is thrown`() {
+        // Given
+        val customerId = generateCustomerId()
+        val request = generateTransferRequest(customerId = customerId, amount = BigDecimal.ZERO)
+        whenever(customerRepository.existsById(customerId)).thenReturn(true)
+
+        // When
+        val thrown = assertThrows<ValidationException> { service.validate(request) }
+
+        // Then
+        assertThat(thrown.errorCode).isEqualTo(ErrorCode.INVALID_FIELD.code)
+    }
+
+    @Test
+    fun `Given a transfer with a non-existent source account When a transfer request is sent Then account not found error is thrown`() {
+        // Given
+        val customerId = generateCustomerId()
+        val request = generateTransferRequest(customerId = customerId)
+        whenever(customerRepository.existsById(customerId)).thenReturn(true)
+        whenever(mainAccountRepository.findById(request.sourceAccountId)).thenReturn(Optional.empty())
+        whenever(goalAccountRepository.findById(request.sourceAccountId)).thenReturn(Optional.empty())
+
+        // When
+        val thrown = assertThrows<RecordDoesNotExistException> { service.validate(request) }
+
+        // Then
+        assertThat(thrown.errorCode).isEqualTo(ErrorCode.ACCOUNT_NOT_FOUND.code)
+        assertThat(thrown.message).contains(request.sourceAccountId.toString())
+    }
+
+    @Test
+    fun `Given a transfer with a non-existent destination account When a transfer request is sent Then account not found error is thrown`() {
+        // Given
+        val customerId = generateCustomerId()
+        val mainAccount = generateMainAccountEntity(generateMainAccountCreationRequest(customerId = customerId))
+        val request = generateTransferRequest(customerId = customerId, sourceAccountId = mainAccount.id)
+        whenever(customerRepository.existsById(customerId)).thenReturn(true)
+        whenever(mainAccountRepository.findById(mainAccount.id)).thenReturn(Optional.of(mainAccount))
+        whenever(mainAccountRepository.findById(request.destinationAccountId)).thenReturn(Optional.empty())
+        whenever(goalAccountRepository.findById(request.destinationAccountId)).thenReturn(Optional.empty())
+
+        // When
+        val thrown = assertThrows<RecordDoesNotExistException> { service.validate(request) }
+
+        // Then
+        assertThat(thrown.errorCode).isEqualTo(ErrorCode.ACCOUNT_NOT_FOUND.code)
+        assertThat(thrown.message).contains(request.destinationAccountId.toString())
+    }
+
+    @Test
+    fun `Given a transfer from a main account owned by another customer When a transfer request is sent Then invalid ownership error is thrown`() {
+        // Given
+        val customerId = generateCustomerId()
+        val otherCustomerMainAccount = generateMainAccountEntity(generateMainAccountCreationRequest())
+        val goalAccount = generateGoalAccountEntity(generateGoalAccountCreationRequest(customerId = customerId, mainAccountId = otherCustomerMainAccount.id))
+        val request =
+            generateTransferRequest(
+                customerId = customerId,
+                sourceAccountId = otherCustomerMainAccount.id,
+                destinationAccountId = goalAccount.id,
+            )
+        whenever(customerRepository.existsById(customerId)).thenReturn(true)
+        whenever(mainAccountRepository.findById(otherCustomerMainAccount.id)).thenReturn(Optional.of(otherCustomerMainAccount))
+
+        // When
+        val thrown = assertThrows<ValidationException> { service.validate(request) }
+
+        // Then
+        assertThat(thrown.errorCode).isEqualTo(ErrorCode.MAIN_ACCOUNT_INVALID_OWNERSHIP.code)
+        assertThat(thrown.message).contains(otherCustomerMainAccount.id.toString())
+    }
+
+    @Test
+    fun `Given a transfer to a closed goal account When a transfer request is sent Then goal account not active error is thrown`() {
+        // Given
+        val customerId = generateCustomerId()
+        val mainAccount = generateMainAccountEntity(generateMainAccountCreationRequest(customerId = customerId))
+        val closedGoalAccount =
+            generateGoalAccountEntity(
+                generateGoalAccountCreationRequest(customerId = customerId, mainAccountId = mainAccount.id),
+                status = AccountStatus.CLOSED,
+            )
+        val request =
+            generateTransferRequest(
+                customerId = customerId,
+                sourceAccountId = mainAccount.id,
+                destinationAccountId = closedGoalAccount.id,
+            )
+        whenever(customerRepository.existsById(customerId)).thenReturn(true)
+        whenever(mainAccountRepository.findById(mainAccount.id)).thenReturn(Optional.of(mainAccount))
+        whenever(goalAccountRepository.findById(closedGoalAccount.id)).thenReturn(Optional.of(closedGoalAccount))
+
+        // When
+        val thrown = assertThrows<ValidationException> { service.validate(request) }
+
+        // Then
+        assertThat(thrown.errorCode).isEqualTo(ErrorCode.GOAL_ACCOUNT_NOT_ACTIVE.code)
+        assertThat(thrown.message).contains(closedGoalAccount.id.toString())
     }
 }

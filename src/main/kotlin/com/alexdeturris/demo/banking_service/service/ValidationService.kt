@@ -13,6 +13,7 @@ import com.alexdeturris.demo.banking_service.model.DepositRequest
 import com.alexdeturris.demo.banking_service.model.GoalAccountCloseRequest
 import com.alexdeturris.demo.banking_service.model.GoalAccountCreationRequest
 import com.alexdeturris.demo.banking_service.model.MainAccountCreationRequest
+import com.alexdeturris.demo.banking_service.model.TransferRequest
 import com.alexdeturris.demo.banking_service.model.WithdrawRequest
 import com.alexdeturris.demo.banking_service.repository.CustomerRepository
 import com.alexdeturris.demo.banking_service.repository.GoalAccountRepository
@@ -68,6 +69,16 @@ class ValidationService(
             validateMainAccountHasSufficientFunds(accountId, amount)
         }
 
+    fun validate(request: TransferRequest): Unit =
+        with(request) {
+            validateCustomerExists(customerId)
+            validateSourceAndDestinationAreDifferent()
+            validateAmountPositive()
+            validateTransferAccount(sourceAccountId, customerId)
+            validateTransferAccount(destinationAccountId, customerId)
+            validateMainAccountHasSufficientFunds(sourceAccountId, amount)
+        }
+
     private fun DepositRequest.validateAmountPositive() {
         if (amount.signum() <= 0) {
             throw ValidationException(
@@ -84,6 +95,43 @@ class ValidationService(
                 message = "Withdraw amount '$amount' must be positive",
             )
         }
+    }
+
+    private fun TransferRequest.validateAmountPositive() {
+        if (amount.signum() <= 0) {
+            throw ValidationException(
+                errorCode = ErrorCode.INVALID_FIELD.code,
+                message = "Transfer amount '$amount' must be positive",
+            )
+        }
+    }
+
+    private fun TransferRequest.validateSourceAndDestinationAreDifferent() {
+        if (sourceAccountId == destinationAccountId) {
+            throw ValidationException(
+                errorCode = ErrorCode.INVALID_FIELD.code,
+                message = "Source and destination accounts must be different accounts, but both are '$sourceAccountId'",
+            )
+        }
+    }
+
+    private fun validateTransferAccount(
+        accountId: UUID,
+        customerId: String,
+    ) {
+        val mainAccount = mainAccountRepository.findById(accountId).orElse(null)
+        if (mainAccount != null) {
+            validateMainAccountOwnership(accountId, customerId)
+            return
+        }
+        val goalAccount =
+            goalAccountRepository.findById(accountId).orElse(null)
+                ?: throw RecordDoesNotExistException(
+                    errorCode = ErrorCode.ACCOUNT_NOT_FOUND.code,
+                    message = "Account '$accountId' does not exist",
+                )
+        validateGoalAccountOwnership(goalAccount, customerId)
+        validateGoalAccountActive(goalAccount)
     }
 
     private fun validateMainAccountHasSufficientFunds(
