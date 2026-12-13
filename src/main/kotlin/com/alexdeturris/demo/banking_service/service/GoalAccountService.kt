@@ -12,6 +12,7 @@ import com.alexdeturris.demo.banking_service.model.GoalAccountCloseRequest
 import com.alexdeturris.demo.banking_service.model.GoalAccountCreationRequest
 import com.alexdeturris.demo.banking_service.repository.GoalAccountRepository
 import com.alexdeturris.demo.banking_service.repository.MainAccountRepository
+import com.alexdeturris.demo.banking_service.util.maskCustomerId
 import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
@@ -33,13 +34,16 @@ class GoalAccountService(
     @Transactional
     fun create(request: GoalAccountCreationRequest): GoalAccount =
         with(request) {
-            logger.info("Goal account creation requested at: $clientTimestamp")
+            logger.info(
+                "Goal account creation requested at: $clientTimestamp for customer: ${customerId.maskCustomerId()}",
+            )
             idempotentExecutor.execute(
                 requestId = requestId,
                 operationType = OperationType.CREATE_GOAL_ACCOUNT,
                 findCompleted = { findGoalAccountByRequestId() },
                 action = {
                     mainAccountRepository.lockById(mainAccountId)
+                    logger.debug("Lock acquired on main account: $mainAccountId")
                     validateRequest()
                     GoalAccountEntity
                         .from(request, clock.instant())
@@ -57,13 +61,16 @@ class GoalAccountService(
     @Transactional
     fun close(request: GoalAccountCloseRequest): GoalAccount =
         with(request) {
-            logger.info("Goal account close requested at: $clientTimestamp")
+            logger.info(
+                "Goal account close requested at: $clientTimestamp for customer: ${customerId.maskCustomerId()}",
+            )
             idempotentExecutor.execute(
                 requestId = requestId,
                 operationType = OperationType.CLOSE_GOAL_ACCOUNT,
                 findCompleted = { findClosedGoalAccountByRequestId() },
                 action = {
                     repository.lockById(goalAccountId)
+                    logger.debug("Lock acquired on goal account: $goalAccountId")
                     validateRequest()
                     findGoalAccount(goalAccountId)
                         .run {

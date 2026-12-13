@@ -9,6 +9,7 @@ import com.alexdeturris.demo.banking_service.model.MainAccount
 import com.alexdeturris.demo.banking_service.model.MainAccountResponse
 import com.alexdeturris.demo.banking_service.repository.GoalAccountRepository
 import com.alexdeturris.demo.banking_service.repository.MainAccountRepository
+import com.alexdeturris.demo.banking_service.util.maskCustomerId
 import com.alexdeturris.demo.banking_service.util.toScale2
 import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Service
@@ -27,6 +28,7 @@ class AccountQueryService(
 
     @Transactional(readOnly = true)
     fun getTotalBalance(customerId: String): BigDecimal {
+        logger.info("Total balance requested for customer: ${customerId.maskCustomerId()}")
         validationService.validateCustomerExists(customerId)
         val mainBalance =
             mainAccountRepository
@@ -40,12 +42,13 @@ class AccountQueryService(
                 .values
                 .fold(BigDecimal.ZERO) { sum, balance -> sum.add(balance) }
         val total = mainBalance.add(goalBalance).toScale2()
-        logger.info("Total balance for customer '$customerId' is $total")
+        logger.debug("Total balance for customer: ${customerId.maskCustomerId()} is $total")
         return total
     }
 
     @Transactional(readOnly = true)
     fun getAccounts(customerId: String): CustomerAccounts {
+        logger.info("Customer accounts requested for customer: ${customerId.maskCustomerId()}")
         val mainAccount = getMainAccount(customerId)
         val goalAccounts = getGoalAccounts(customerId)
         val totalBalance =
@@ -61,6 +64,7 @@ class AccountQueryService(
 
     @Transactional(readOnly = true)
     fun getMainAccount(customerId: String): MainAccountResponse {
+        logger.info("Main account requested for customer: ${customerId.maskCustomerId()}")
         val mainAccount = findMainAccount(customerId)
         return MainAccountResponse(
             mainAccount = MainAccount.from(mainAccount),
@@ -70,6 +74,7 @@ class AccountQueryService(
 
     @Transactional(readOnly = true)
     fun getGoalAccounts(customerId: String): List<GoalAccountResponse> {
+        logger.info("Goal accounts requested for customer: ${customerId.maskCustomerId()}")
         val goalAccounts = goalAccountRepository.findAllByCustomerId(customerId)
         val balances = balanceService.getGoalAccountBalances(goalAccounts.map { it.id })
         return goalAccounts.map { goalAccount ->
@@ -85,6 +90,7 @@ class AccountQueryService(
         customerId: String,
         goalAccountId: UUID,
     ): GoalAccountResponse {
+        logger.info("Goal account requested for customer: ${customerId.maskCustomerId()}")
         val goalAccount = findGoalAccount(goalAccountId)
         validationService.validateGoalAccountOwnership(goalAccount, customerId)
         return GoalAccountResponse(

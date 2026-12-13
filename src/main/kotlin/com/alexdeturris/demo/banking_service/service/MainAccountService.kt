@@ -10,6 +10,7 @@ import com.alexdeturris.demo.banking_service.model.MainAccountCreationRequest
 import com.alexdeturris.demo.banking_service.model.WithdrawRequest
 import com.alexdeturris.demo.banking_service.repository.MainAccountRepository
 import com.alexdeturris.demo.banking_service.repository.TransactionSnapshotRepository
+import com.alexdeturris.demo.banking_service.util.maskCustomerId
 import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
@@ -29,7 +30,9 @@ class MainAccountService(
     @Transactional
     fun create(request: MainAccountCreationRequest): MainAccount =
         with(request) {
-            logger.info("Account creation requested at: $clientTimestamp")
+            logger.info(
+                "Account creation requested at: $clientTimestamp for customer: ${customerId.maskCustomerId()}",
+            )
             idempotentExecutor.execute(
                 requestId = requestId,
                 operationType = OperationType.CREATE_MAIN_ACCOUNT,
@@ -51,7 +54,7 @@ class MainAccountService(
     @Transactional
     fun deposit(request: DepositRequest): TransactionSnapshot =
         with(request) {
-            logger.info("Deposit requested at: $clientTimestamp")
+            logger.info("Deposit requested at: $clientTimestamp for customer: ${customerId.maskCustomerId()}")
             idempotentExecutor.execute(
                 requestId = requestId,
                 operationType = OperationType.DEPOSIT,
@@ -66,13 +69,14 @@ class MainAccountService(
     @Transactional
     fun withdraw(request: WithdrawRequest): TransactionSnapshot =
         with(request) {
-            logger.info("Withdrawal requested at: $clientTimestamp")
+            logger.info("Withdrawal requested at: $clientTimestamp for customer: ${customerId.maskCustomerId()}")
             idempotentExecutor.execute(
                 requestId = requestId,
                 operationType = OperationType.WITHDRAW,
                 findCompleted = { findWithdrawByRequestId() },
                 action = {
                     repository.lockById(accountId)
+                    logger.debug("Lock acquired on main account: $accountId")
                     validateRequest()
                     transactionService.postWithdrawTransaction(requestId, accountId, amount)
                 },

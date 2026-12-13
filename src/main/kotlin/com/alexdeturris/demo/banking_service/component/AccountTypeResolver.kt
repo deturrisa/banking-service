@@ -5,6 +5,7 @@ import com.alexdeturris.demo.banking_service.exception.RecordDoesNotExistExcepti
 import com.alexdeturris.demo.banking_service.model.ResolvedAccount
 import com.alexdeturris.demo.banking_service.repository.GoalAccountRepository
 import com.alexdeturris.demo.banking_service.repository.MainAccountRepository
+import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Component
 import java.util.UUID
 
@@ -13,6 +14,8 @@ class AccountTypeResolver(
     private val mainAccountRepository: MainAccountRepository,
     private val goalAccountRepository: GoalAccountRepository,
 ) {
+    private val logger = LoggerFactory.getLogger(this::class.java)
+
     fun resolve(accountId: UUID): ResolvedAccount? {
         mainAccountRepository.findById(accountId).orElse(null)?.let { return ResolvedAccount.Main(it) }
         goalAccountRepository.findById(accountId).orElse(null)?.let { return ResolvedAccount.Goal(it) }
@@ -23,10 +26,12 @@ class AccountTypeResolver(
         when (resolve(accountId)) {
             is ResolvedAccount.Main -> {
                 mainAccountRepository.lockById(accountId)
+                logger.debug("Lock acquired on main account: $accountId")
             }
 
             is ResolvedAccount.Goal -> {
                 goalAccountRepository.lockById(accountId)
+                logger.debug("Lock acquired on goal account: $accountId")
             }
 
             null -> {

@@ -118,6 +118,7 @@ class TransactionService(
                 )
             }
         transactionSnapshotRepository.saveAll(listOfNotNull(credit, debit))
+        logger.info("Successfully posted transactions for operation ${OperationType.CREATE_GOAL_ACCOUNT}")
     }
 
     fun postTransferTransactions(
@@ -150,7 +151,10 @@ class TransactionService(
                     timestamp = clock.instant(),
                 ),
             )
-        return transactionSnapshotRepository.saveAll(transactionSnapshots).first()
+        return transactionSnapshotRepository
+            .saveAll(transactionSnapshots)
+            .first()
+            .also { logger.info("Successfully posted transactions for operation ${OperationType.TRANSFER}") }
     }
 
     fun postGoalAccountCloseSweepTransactions(
@@ -184,5 +188,6 @@ class TransactionService(
                 ),
             ),
         )
+        logger.info("Successfully posted transactions for operation ${OperationType.CLOSE_GOAL_ACCOUNT}")
     }
 }
