@@ -38,6 +38,22 @@ class MainAccountRepositoryTest {
     }
 
     @Test
+    fun `Given a persisted main account When finding by customer id Then the entity is returned`() {
+        // Given
+        val request = generateMainAccountCreationRequest()
+        `Arrange customer in db`(request.customerId)
+        val saved = mainAccountRepository.save(MainAccountEntity.from(request, TIMESTAMP))
+
+        // When
+        val result = mainAccountRepository.findByCustomerId(request.customerId)
+
+        // Then
+        assertThat(result).isNotNull
+        assertThat(result!!.id).isEqualTo(saved.id)
+        assertThat(result.customerId).isEqualTo(request.customerId)
+    }
+
+    @Test
     fun `Given a persisted main account for a customer When checking existence by customer id Then it exists`() {
         // Given
         val request = generateMainAccountCreationRequest()

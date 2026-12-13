@@ -187,7 +187,7 @@ class ValidationService(
                 message = "Goal account '$goalAccountId' does not exist",
             )
 
-    private fun validateGoalAccountOwnership(
+    fun validateGoalAccountOwnership(
         goalAccount: GoalAccountEntity,
         customerId: String,
     ) {
@@ -218,7 +218,7 @@ class ValidationService(
         }
     }
 
-    private fun validateCustomerExists(customerId: String) {
+    fun validateCustomerExists(customerId: String) {
         if (!customerRepository.existsById(customerId)) {
             throw RecordDoesNotExistException(
                 errorCode = ErrorCode.CUSTOMER_NOT_FOUND.code,

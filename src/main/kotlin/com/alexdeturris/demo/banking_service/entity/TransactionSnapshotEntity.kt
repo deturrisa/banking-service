@@ -20,7 +20,7 @@ class TransactionSnapshot(
     val type: TransactionType,
     @Column(name = "account_id", nullable = false, updatable = false)
     val accountId: UUID,
-    @Column(name = "amount", nullable = false, precision = 19, scale = 4, updatable = false)
+    @Column(name = "amount", nullable = false, precision = 19, scale = 2, updatable = false)
     val amount: BigDecimal,
     @Enumerated(EnumType.STRING)
     @Column(name = "operation_type", nullable = false, length = 32, updatable = false)

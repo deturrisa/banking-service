@@ -41,7 +41,7 @@ CREATE TABLE IF NOT EXISTS transaction_snapshot (
     id             UUID                     NOT NULL,
     type           VARCHAR(16)              NOT NULL,
     account_id     UUID                     NOT NULL,
-    amount         NUMERIC(19, 4)           NOT NULL,
+    amount         NUMERIC(19, 2)           NOT NULL,
     operation_type VARCHAR(32)              NOT NULL,
     status         VARCHAR(16)              NOT NULL,
     request_id   VARCHAR(64),

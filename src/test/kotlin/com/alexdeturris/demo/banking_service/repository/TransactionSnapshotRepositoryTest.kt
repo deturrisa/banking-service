@@ -90,4 +90,28 @@ class TransactionSnapshotRepositoryTest {
         assertThat(result).hasSize(2)
         assertThat(result.map { it.id }).containsExactlyInAnyOrder(deposit.id, withdraw.id)
     }
+
+    @Test
+    fun `Given snapshots across several accounts When finding all by account ids Then only the requested accounts snapshots are returned`() {
+        // Given
+        val firstAccountId = UUID.randomUUID()
+        val secondAccountId = UUID.randomUUID()
+        val otherAccountId = UUID.randomUUID()
+        transactionSnapshotRepository.save(
+            generateTransactionSnapshot(accountId = firstAccountId, requestId = generateRequestId()),
+        )
+        transactionSnapshotRepository.save(
+            generateTransactionSnapshot(accountId = secondAccountId, requestId = generateRequestId()),
+        )
+        transactionSnapshotRepository.save(
+            generateTransactionSnapshot(accountId = otherAccountId, requestId = generateRequestId()),
+        )
+
+        // When
+        val result = transactionSnapshotRepository.findAllByAccountIdIn(listOf(firstAccountId, secondAccountId))
+
+        // Then
+        assertThat(result).hasSize(2)
+        assertThat(result.map { it.accountId }).containsExactlyInAnyOrder(firstAccountId, secondAccountId)
+    }
 }

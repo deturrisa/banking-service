@@ -61,7 +61,7 @@ class TransactionServiceTest {
             argThat { snapshot: TransactionSnapshot ->
                 snapshot.type == TransactionType.CREDIT &&
                     snapshot.accountId == account.id &&
-                    snapshot.amount == amount &&
+                    snapshot.amount == BigDecimal("10000.00") &&
                     snapshot.operationType == OperationType.CREATE_MAIN_ACCOUNT &&
                     snapshot.status == TransactionStatus.COMPLETED &&
                     snapshot.requestId == requestId &&
@@ -84,7 +84,7 @@ class TransactionServiceTest {
             argThat { snapshot: TransactionSnapshot ->
                 snapshot.type == TransactionType.CREDIT &&
                     snapshot.accountId == account.id &&
-                    snapshot.amount == BigDecimal.ZERO &&
+                    snapshot.amount == BigDecimal("0.00") &&
                     snapshot.operationType == OperationType.CREATE_MAIN_ACCOUNT &&
                     snapshot.status == TransactionStatus.COMPLETED &&
                     snapshot.requestId == requestId &&
@@ -142,7 +142,7 @@ class TransactionServiceTest {
                 snapshots.size == 2 &&
                     snapshots.single { it.type == TransactionType.DEBIT }.run {
                         accountId == goalAccountId &&
-                            amount == balance &&
+                            amount == BigDecimal("5000.00") &&
                             operationType == OperationType.CLOSE_GOAL_ACCOUNT &&
                             status == TransactionStatus.COMPLETED &&
                             requestId == expectedRequestId &&
@@ -150,7 +150,7 @@ class TransactionServiceTest {
                     } &&
                     snapshots.single { it.type == TransactionType.CREDIT }.run {
                         accountId == mainAccountId &&
-                            amount == balance &&
+                            amount == BigDecimal("5000.00") &&
                             operationType == OperationType.CLOSE_GOAL_ACCOUNT &&
                             status == TransactionStatus.COMPLETED &&
                             requestId == "$expectedRequestId-DEBIT" &&
@@ -177,7 +177,7 @@ class TransactionServiceTest {
                     snapshots.single().run {
                         type == TransactionType.CREDIT &&
                             accountId == account.id &&
-                            amount == BigDecimal.ZERO &&
+                            amount == BigDecimal("0.00") &&
                             operationType == OperationType.CREATE_GOAL_ACCOUNT &&
                             status == TransactionStatus.COMPLETED &&
                             requestId == request.requestId &&
@@ -203,7 +203,7 @@ class TransactionServiceTest {
             argThat { snapshot: TransactionSnapshot ->
                 snapshot.type == TransactionType.CREDIT &&
                     snapshot.accountId == account.id &&
-                    snapshot.amount == amount &&
+                    snapshot.amount == BigDecimal("1000.00") &&
                     snapshot.operationType == OperationType.DEPOSIT &&
                     snapshot.status == TransactionStatus.COMPLETED &&
                     snapshot.requestId == requestId &&
@@ -228,7 +228,7 @@ class TransactionServiceTest {
             argThat { snapshot: TransactionSnapshot ->
                 snapshot.type == TransactionType.DEBIT &&
                     snapshot.accountId == account.id &&
-                    snapshot.amount == amount &&
+                    snapshot.amount == BigDecimal("1000.00") &&
                     snapshot.operationType == OperationType.WITHDRAW &&
                     snapshot.status == TransactionStatus.COMPLETED &&
                     snapshot.requestId == requestId &&

@@ -56,6 +56,33 @@ class GoalAccountRepositoryTest {
     }
 
     @Test
+    fun `Given goal accounts under a customer When finding all by customer id Then all goal accounts are returned`() {
+        // Given
+        val request = generateMainAccountCreationRequest()
+        `Arrange customer in db`(request.customerId)
+        val mainAccount = mainAccountRepository.save(MainAccountEntity.from(request, TIMESTAMP))
+        val firstGoal =
+            goalAccountRepository.save(
+                TestFixtures.generateGoalAccountEntity(
+                    request = generateGoalAccountCreationRequest(customerId = request.customerId, mainAccountId = mainAccount.id),
+                ),
+            )
+        val secondGoal =
+            goalAccountRepository.save(
+                TestFixtures.generateGoalAccountEntity(
+                    request = generateGoalAccountCreationRequest(customerId = request.customerId, mainAccountId = mainAccount.id),
+                ),
+            )
+
+        // When
+        val result = goalAccountRepository.findAllByCustomerId(request.customerId)
+
+        // Then
+        assertThat(result).hasSize(2)
+        assertThat(result.map { it.id }).containsExactlyInAnyOrder(firstGoal.id, secondGoal.id)
+    }
+
+    @Test
     fun `Given a persisted goal account When finding by request id Then the entity is returned`() {
         // Given
         val request = generateMainAccountCreationRequest()

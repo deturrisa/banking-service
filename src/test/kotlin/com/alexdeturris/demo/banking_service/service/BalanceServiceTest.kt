@@ -5,6 +5,7 @@ import com.alexdeturris.demo.banking_service.repository.TransactionSnapshotRepos
 import com.alexdeturris.demo.banking_service.util.TestFixtures.generateRequestId
 import com.alexdeturris.demo.banking_service.util.TestFixtures.generateTransactionSnapshot
 import com.alexdeturris.demo.banking_service.util.UnitTest
+import com.nhaarman.mockitokotlin2.any
 import com.nhaarman.mockitokotlin2.never
 import com.nhaarman.mockitokotlin2.verify
 import com.nhaarman.mockitokotlin2.whenever
@@ -69,5 +70,55 @@ class BalanceServiceTest {
         assertThat(balance).isEqualByComparingTo(BigDecimal("500"))
         verify(transactionSnapshotRepository).findAllByAccountId(accountId)
         verify(transactionSnapshotRepository, never()).findAllByAccountId(otherAccountId)
+    }
+
+    @Test
+    fun `Given several goal accounts When their balances are requested together Then each balance is derived from its own snapshots in a single query`() {
+        // Given
+        val firstGoalId = UUID.randomUUID()
+        val secondGoalId = UUID.randomUUID()
+        whenever(transactionSnapshotRepository.findAllByAccountIdIn(listOf(firstGoalId, secondGoalId)))
+            .thenReturn(
+                listOf(
+                    generateTransactionSnapshot(accountId = firstGoalId, type = TransactionType.CREDIT, amount = BigDecimal("3000"), requestId = generateRequestId()),
+                    generateTransactionSnapshot(accountId = firstGoalId, type = TransactionType.DEBIT, amount = BigDecimal("500"), requestId = generateRequestId()),
+                    generateTransactionSnapshot(accountId = secondGoalId, type = TransactionType.CREDIT, amount = BigDecimal("2000"), requestId = generateRequestId()),
+                ),
+            )
+
+        // When
+        val result = service.getGoalAccountBalances(listOf(firstGoalId, secondGoalId))
+
+        // Then
+        assertThat(result).hasSize(2)
+        assertThat(result[firstGoalId]).isEqualByComparingTo(BigDecimal("2500"))
+        assertThat(result[secondGoalId]).isEqualByComparingTo(BigDecimal("2000"))
+        verify(transactionSnapshotRepository).findAllByAccountIdIn(listOf(firstGoalId, secondGoalId))
+        verify(transactionSnapshotRepository, never()).findAllByAccountId(any())
+    }
+
+    @Test
+    fun `Given a goal account with no transaction history When its balance is requested Then a zero balance is returned`() {
+        // Given
+        val fundedGoalId = UUID.randomUUID()
+        val emptyGoalId = UUID.randomUUID()
+        whenever(transactionSnapshotRepository.findAllByAccountIdIn(listOf(fundedGoalId, emptyGoalId)))
+            .thenReturn(listOf(generateTransactionSnapshot(accountId = fundedGoalId, type = TransactionType.CREDIT, amount = BigDecimal("3000"), requestId = generateRequestId())))
+
+        // When
+        val result = service.getGoalAccountBalances(listOf(fundedGoalId, emptyGoalId))
+
+        // Then
+        assertThat(result[emptyGoalId]).isEqualByComparingTo(BigDecimal.ZERO)
+    }
+
+    @Test
+    fun `Given no goal accounts When their balances are requested Then an empty map is returned without querying the ledger`() {
+        // When
+        val result = service.getGoalAccountBalances(emptyList())
+
+        // Then
+        assertThat(result).isEmpty()
+        verify(transactionSnapshotRepository, never()).findAllByAccountIdIn(any())
     }
 }

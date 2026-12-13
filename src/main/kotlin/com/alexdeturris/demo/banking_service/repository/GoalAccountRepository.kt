@@ -14,4 +14,6 @@ interface GoalAccountRepository : JpaRepository<GoalAccountEntity, UUID> {
     ): Int
 
     fun findByRequestId(requestId: String): GoalAccountEntity?
+
+    fun findAllByCustomerId(customerId: String): List<GoalAccountEntity>
 }

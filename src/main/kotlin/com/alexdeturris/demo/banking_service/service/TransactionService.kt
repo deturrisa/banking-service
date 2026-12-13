@@ -7,6 +7,7 @@ import com.alexdeturris.demo.banking_service.entity.TransactionType
 import com.alexdeturris.demo.banking_service.model.GoalAccount
 import com.alexdeturris.demo.banking_service.model.MainAccount
 import com.alexdeturris.demo.banking_service.repository.TransactionSnapshotRepository
+import com.alexdeturris.demo.banking_service.util.toScale2
 import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Service
 import java.math.BigDecimal
@@ -31,7 +32,7 @@ class TransactionService(
                 id = UUID.randomUUID(),
                 type = TransactionType.CREDIT,
                 accountId = account.id,
-                amount = amount ?: BigDecimal.ZERO,
+                amount = (amount ?: BigDecimal.ZERO).toScale2(),
                 operationType = OperationType.CREATE_MAIN_ACCOUNT,
                 status = TransactionStatus.COMPLETED,
                 requestId = requestId,
@@ -53,7 +54,7 @@ class TransactionService(
                     id = UUID.randomUUID(),
                     type = TransactionType.CREDIT,
                     accountId = accountId,
-                    amount = amount,
+                    amount = amount.toScale2(),
                     operationType = OperationType.DEPOSIT,
                     status = TransactionStatus.COMPLETED,
                     requestId = requestId,
@@ -74,7 +75,7 @@ class TransactionService(
                     id = UUID.randomUUID(),
                     type = TransactionType.DEBIT,
                     accountId = accountId,
-                    amount = amount,
+                    amount = amount.toScale2(),
                     operationType = OperationType.WITHDRAW,
                     status = TransactionStatus.COMPLETED,
                     requestId = requestId,
@@ -91,19 +92,20 @@ class TransactionService(
         logger.info(
             "Posting transactions for operation ${OperationType.CREATE_GOAL_ACCOUNT} with requestId: $requestId",
         )
+        val normalizedAmount = amount?.toScale2()
         val credit =
             TransactionSnapshot(
                 id = UUID.randomUUID(),
                 type = TransactionType.CREDIT,
                 accountId = account.id,
-                amount = amount ?: BigDecimal.ZERO,
+                amount = normalizedAmount ?: BigDecimal.ZERO.toScale2(),
                 operationType = OperationType.CREATE_GOAL_ACCOUNT,
                 status = TransactionStatus.COMPLETED,
                 requestId = requestId,
                 timestamp = clock.instant(),
             )
         val debit =
-            amount?.let {
+            normalizedAmount?.let {
                 TransactionSnapshot(
                     id = UUID.randomUUID(),
                     type = TransactionType.DEBIT,
@@ -131,7 +133,7 @@ class TransactionService(
                     id = UUID.randomUUID(),
                     type = TransactionType.DEBIT,
                     accountId = goalAccountId,
-                    amount = amount,
+                    amount = amount.toScale2(),
                     operationType = OperationType.CLOSE_GOAL_ACCOUNT,
                     status = TransactionStatus.COMPLETED,
                     requestId = requestId,
@@ -141,7 +143,7 @@ class TransactionService(
                     id = UUID.randomUUID(),
                     type = TransactionType.CREDIT,
                     accountId = mainAccountId,
-                    amount = amount,
+                    amount = amount.toScale2(),
                     operationType = OperationType.CLOSE_GOAL_ACCOUNT,
                     status = TransactionStatus.COMPLETED,
                     requestId = "$requestId-DEBIT",

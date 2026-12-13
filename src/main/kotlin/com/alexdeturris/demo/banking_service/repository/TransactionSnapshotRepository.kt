@@ -16,4 +16,6 @@ interface TransactionSnapshotRepository : JpaRepository<TransactionSnapshot, UUI
     ): TransactionSnapshot?
 
     fun findAllByAccountId(accountId: UUID): List<TransactionSnapshot>
+
+    fun findAllByAccountIdIn(accountIds: Collection<UUID>): List<TransactionSnapshot>
 }
