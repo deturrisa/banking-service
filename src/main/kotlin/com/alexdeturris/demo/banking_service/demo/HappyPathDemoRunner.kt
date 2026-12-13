@@ -26,7 +26,7 @@ class HappyPathDemoRunner(
     private val accountQueryService: AccountQueryService,
 ) : CommandLineRunner {
     override fun run(vararg args: String) {
-        if (HAPPY_FLAG !in args) return
+        if (!DemoArguments.runsHappy(args.toList())) return
 
         console.banner(
             "Happy path demo",
@@ -233,7 +233,6 @@ class HappyPathDemoRunner(
     private fun newRequestId(): String = UUID.randomUUID().toString()
 
     companion object {
-        private const val HAPPY_FLAG = "happy"
         private const val DENOMINATION = "PHP"
     }
 }

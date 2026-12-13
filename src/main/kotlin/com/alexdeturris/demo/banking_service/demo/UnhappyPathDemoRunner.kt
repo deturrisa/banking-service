@@ -31,7 +31,7 @@ class UnhappyPathDemoRunner(
     private val accountQueryService: AccountQueryService,
 ) : CommandLineRunner {
     override fun run(vararg args: String) {
-        if (UNHAPPY_FLAG !in args) return
+        if (!DemoArguments.runsUnhappy(args.toList())) return
 
         console.banner(
             "Starting unhappy path demo",
@@ -297,7 +297,6 @@ class UnhappyPathDemoRunner(
     private fun newRequestId(): String = UUID.randomUUID().toString()
 
     companion object {
-        private const val UNHAPPY_FLAG = "unhappy"
         private const val DENOMINATION = "PHP"
     }
 }
