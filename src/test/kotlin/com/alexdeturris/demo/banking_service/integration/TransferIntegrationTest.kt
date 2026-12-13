@@ -61,7 +61,7 @@ class TransferIntegrationTest {
     @Nested
     inner class HappyPaths {
         @Test
-        fun `Given a main account with a balance When a transfer to a goal account is made Then both legs are committed and the balances move`() {
+        fun `Given a main account with a balance When a transfer to a goal account is made Then both transaction snapshots are committed and the balances move`() {
             // Given
             val customerId = generateCustomerId()
             `Arrange customer in db`(customerId, TestFixtures.TIMESTAMP)
@@ -86,29 +86,29 @@ class TransferIntegrationTest {
             val result = transferService.transfer(request)
 
             // Then
-            val sourceLeg = transactionSnapshotRepository.findByRequestId(request.requestId)
-            assertThat(sourceLeg).isNotNull
-            assertThat(sourceLeg!!.id).isEqualTo(result.id)
-            assertThat(sourceLeg.type).isEqualTo(TransactionType.DEBIT)
-            assertThat(sourceLeg.operationType).isEqualTo(OperationType.TRANSFER)
-            assertThat(sourceLeg.status).isEqualTo(TransactionStatus.COMPLETED)
-            assertThat(sourceLeg.amount).isEqualByComparingTo(BigDecimal("2500"))
-            assertThat(sourceLeg.accountId).isEqualTo(mainAccount.id)
+            val sourceSnapshot = transactionSnapshotRepository.findByRequestId(request.requestId)
+            assertThat(sourceSnapshot).isNotNull
+            assertThat(sourceSnapshot!!.id).isEqualTo(result.id)
+            assertThat(sourceSnapshot.type).isEqualTo(TransactionType.DEBIT)
+            assertThat(sourceSnapshot.operationType).isEqualTo(OperationType.TRANSFER)
+            assertThat(sourceSnapshot.status).isEqualTo(TransactionStatus.COMPLETED)
+            assertThat(sourceSnapshot.amount).isEqualByComparingTo(BigDecimal("2500"))
+            assertThat(sourceSnapshot.accountId).isEqualTo(mainAccount.id)
 
-            val destinationLeg = transactionSnapshotRepository.findByRequestId("${request.requestId}-CREDIT")
-            assertThat(destinationLeg).isNotNull
-            assertThat(destinationLeg!!.type).isEqualTo(TransactionType.CREDIT)
-            assertThat(destinationLeg.operationType).isEqualTo(OperationType.TRANSFER)
-            assertThat(destinationLeg.status).isEqualTo(TransactionStatus.COMPLETED)
-            assertThat(destinationLeg.amount).isEqualByComparingTo(BigDecimal("2500"))
-            assertThat(destinationLeg.accountId).isEqualTo(goalAccount.id)
+            val destinationSnapshot = transactionSnapshotRepository.findByRequestId("${request.requestId}-CREDIT")
+            assertThat(destinationSnapshot).isNotNull
+            assertThat(destinationSnapshot!!.type).isEqualTo(TransactionType.CREDIT)
+            assertThat(destinationSnapshot.operationType).isEqualTo(OperationType.TRANSFER)
+            assertThat(destinationSnapshot.status).isEqualTo(TransactionStatus.COMPLETED)
+            assertThat(destinationSnapshot.amount).isEqualByComparingTo(BigDecimal("2500"))
+            assertThat(destinationSnapshot.accountId).isEqualTo(goalAccount.id)
 
             assertThat(balanceService.getMainAccountBalance(mainAccount.id)).isEqualByComparingTo(BigDecimal("7500"))
             assertThat(balanceService.getGoalAccountBalance(goalAccount.id)).isEqualByComparingTo(BigDecimal("2500"))
         }
 
         @Test
-        fun `Given a funded goal account When a transfer to another goal account is made Then both legs are committed and the balances move`() {
+        fun `Given a funded goal account When a transfer to another goal account is made Then both transaction snapshots are committed and the balances move`() {
             // Given
             val customerId = generateCustomerId()
             `Arrange customer in db`(customerId, TestFixtures.TIMESTAMP)
@@ -141,29 +141,29 @@ class TransferIntegrationTest {
             val result = transferService.transfer(request)
 
             // Then
-            val sourceLeg = transactionSnapshotRepository.findByRequestId(request.requestId)
-            assertThat(sourceLeg).isNotNull
-            assertThat(sourceLeg!!.id).isEqualTo(result.id)
-            assertThat(sourceLeg.type).isEqualTo(TransactionType.DEBIT)
-            assertThat(sourceLeg.operationType).isEqualTo(OperationType.TRANSFER)
-            assertThat(sourceLeg.status).isEqualTo(TransactionStatus.COMPLETED)
-            assertThat(sourceLeg.amount).isEqualByComparingTo(BigDecimal("2000"))
-            assertThat(sourceLeg.accountId).isEqualTo(sourceGoalAccount.id)
+            val sourceSnapshot = transactionSnapshotRepository.findByRequestId(request.requestId)
+            assertThat(sourceSnapshot).isNotNull
+            assertThat(sourceSnapshot!!.id).isEqualTo(result.id)
+            assertThat(sourceSnapshot.type).isEqualTo(TransactionType.DEBIT)
+            assertThat(sourceSnapshot.operationType).isEqualTo(OperationType.TRANSFER)
+            assertThat(sourceSnapshot.status).isEqualTo(TransactionStatus.COMPLETED)
+            assertThat(sourceSnapshot.amount).isEqualByComparingTo(BigDecimal("2000"))
+            assertThat(sourceSnapshot.accountId).isEqualTo(sourceGoalAccount.id)
 
-            val destinationLeg = transactionSnapshotRepository.findByRequestId("${request.requestId}-CREDIT")
-            assertThat(destinationLeg).isNotNull
-            assertThat(destinationLeg!!.type).isEqualTo(TransactionType.CREDIT)
-            assertThat(destinationLeg.operationType).isEqualTo(OperationType.TRANSFER)
-            assertThat(destinationLeg.status).isEqualTo(TransactionStatus.COMPLETED)
-            assertThat(destinationLeg.amount).isEqualByComparingTo(BigDecimal("2000"))
-            assertThat(destinationLeg.accountId).isEqualTo(destinationGoalAccount.id)
+            val destinationSnapshot = transactionSnapshotRepository.findByRequestId("${request.requestId}-CREDIT")
+            assertThat(destinationSnapshot).isNotNull
+            assertThat(destinationSnapshot!!.type).isEqualTo(TransactionType.CREDIT)
+            assertThat(destinationSnapshot.operationType).isEqualTo(OperationType.TRANSFER)
+            assertThat(destinationSnapshot.status).isEqualTo(TransactionStatus.COMPLETED)
+            assertThat(destinationSnapshot.amount).isEqualByComparingTo(BigDecimal("2000"))
+            assertThat(destinationSnapshot.accountId).isEqualTo(destinationGoalAccount.id)
 
             assertThat(balanceService.getGoalAccountBalance(sourceGoalAccount.id)).isEqualByComparingTo(BigDecimal("3000"))
             assertThat(balanceService.getGoalAccountBalance(destinationGoalAccount.id)).isEqualByComparingTo(BigDecimal("2000"))
         }
 
         @Test
-        fun `Given a funded goal account When a transfer to the main account is made Then both legs are committed and the balances move`() {
+        fun `Given a funded goal account When a transfer to the main account is made Then both transaction snapshots are committed and the balances move`() {
             // Given
             val customerId = generateCustomerId()
             `Arrange customer in db`(customerId, TestFixtures.TIMESTAMP)
@@ -189,22 +189,22 @@ class TransferIntegrationTest {
             val result = transferService.transfer(request)
 
             // Then
-            val sourceLeg = transactionSnapshotRepository.findByRequestId(request.requestId)
-            assertThat(sourceLeg).isNotNull
-            assertThat(sourceLeg!!.id).isEqualTo(result.id)
-            assertThat(sourceLeg.type).isEqualTo(TransactionType.DEBIT)
-            assertThat(sourceLeg.operationType).isEqualTo(OperationType.TRANSFER)
-            assertThat(sourceLeg.status).isEqualTo(TransactionStatus.COMPLETED)
-            assertThat(sourceLeg.amount).isEqualByComparingTo(BigDecimal("2000"))
-            assertThat(sourceLeg.accountId).isEqualTo(goalAccount.id)
+            val sourceSnapshot = transactionSnapshotRepository.findByRequestId(request.requestId)
+            assertThat(sourceSnapshot).isNotNull
+            assertThat(sourceSnapshot!!.id).isEqualTo(result.id)
+            assertThat(sourceSnapshot.type).isEqualTo(TransactionType.DEBIT)
+            assertThat(sourceSnapshot.operationType).isEqualTo(OperationType.TRANSFER)
+            assertThat(sourceSnapshot.status).isEqualTo(TransactionStatus.COMPLETED)
+            assertThat(sourceSnapshot.amount).isEqualByComparingTo(BigDecimal("2000"))
+            assertThat(sourceSnapshot.accountId).isEqualTo(goalAccount.id)
 
-            val destinationLeg = transactionSnapshotRepository.findByRequestId("${request.requestId}-CREDIT")
-            assertThat(destinationLeg).isNotNull
-            assertThat(destinationLeg!!.type).isEqualTo(TransactionType.CREDIT)
-            assertThat(destinationLeg.operationType).isEqualTo(OperationType.TRANSFER)
-            assertThat(destinationLeg.status).isEqualTo(TransactionStatus.COMPLETED)
-            assertThat(destinationLeg.amount).isEqualByComparingTo(BigDecimal("2000"))
-            assertThat(destinationLeg.accountId).isEqualTo(mainAccount.id)
+            val destinationSnapshot = transactionSnapshotRepository.findByRequestId("${request.requestId}-CREDIT")
+            assertThat(destinationSnapshot).isNotNull
+            assertThat(destinationSnapshot!!.type).isEqualTo(TransactionType.CREDIT)
+            assertThat(destinationSnapshot.operationType).isEqualTo(OperationType.TRANSFER)
+            assertThat(destinationSnapshot.status).isEqualTo(TransactionStatus.COMPLETED)
+            assertThat(destinationSnapshot.amount).isEqualByComparingTo(BigDecimal("2000"))
+            assertThat(destinationSnapshot.accountId).isEqualTo(mainAccount.id)
 
             assertThat(balanceService.getGoalAccountBalance(goalAccount.id)).isEqualByComparingTo(BigDecimal("3000"))
             assertThat(balanceService.getMainAccountBalance(mainAccount.id)).isEqualByComparingTo(BigDecimal("7000"))
@@ -214,7 +214,7 @@ class TransferIntegrationTest {
     @Nested
     inner class UnhappyTests {
         @Test
-        fun `Given a transfer whose credit leg collides on requestId When the transfer runs Then a constraint violation rolls back the debit leg too`() {
+        fun `Given a transfer whose credit snapshot collides on requestId When the transfer runs Then a constraint violation rolls back the debit snapshot too`() {
             // Given
             val customerId = generateCustomerId()
             `Arrange customer in db`(customerId, TestFixtures.TIMESTAMP)
@@ -258,8 +258,8 @@ class TransferIntegrationTest {
             // Then
             assertThat(thrown).isNotNull
             assertThat(transactionSnapshotRepository.findByRequestId(request.requestId)).isNull()
-            val seededCreditLeg = transactionSnapshotRepository.findByRequestId("${request.requestId}-CREDIT")
-            assertThat(seededCreditLeg?.operationType).isEqualTo(OperationType.DEPOSIT)
+            val seededCreditSnapshot = transactionSnapshotRepository.findByRequestId("${request.requestId}-CREDIT")
+            assertThat(seededCreditSnapshot?.operationType).isEqualTo(OperationType.DEPOSIT)
             assertThat(balanceService.getMainAccountBalance(mainAccount.id)).isEqualByComparingTo(BigDecimal("10000"))
             assertThat(balanceService.getGoalAccountBalance(goalAccount.id)).isEqualByComparingTo(BigDecimal("1"))
         }

@@ -45,7 +45,7 @@ class AccountQueryServiceTest {
     }
 
     @Test
-    fun `Given a customer with a main account and multiple goal accounts When getting the total balance Then the sum of all ledger-derived balances is returned`() {
+    fun `Given a customer with a main account and multiple goal accounts When getting the total balance Then the sum of all balances derived from transaction snapshots is returned`() {
         // Given
         val customerId = generateCustomerId()
         val mainAccountEntity = generateMainAccountEntity(generateMainAccountCreationRequest(customerId = customerId))
@@ -83,7 +83,7 @@ class AccountQueryServiceTest {
     }
 
     @Test
-    fun `Given a non-existent customer When getting the total balance Then a customer not found error is thrown`() {
+    fun `Given a customer that does not exist When getting the total balance Then a customer not found error is thrown`() {
         // Given
         val customerId = generateCustomerId()
         val notFound = RecordDoesNotExistException(ErrorCode.CUSTOMER_NOT_FOUND.code, "missing")
@@ -123,7 +123,7 @@ class AccountQueryServiceTest {
     }
 
     @Test
-    fun `Given a customer with a main account When getting the main account Then the account and its ledger-derived balance are returned`() {
+    fun `Given a customer with a main account When getting the main account Then the account and its balance derived from transaction snapshots are returned`() {
         // Given
         val request = generateMainAccountCreationRequest()
         val entity = generateMainAccountEntity(request)
@@ -194,7 +194,7 @@ class AccountQueryServiceTest {
     }
 
     @Test
-    fun `Given a non-existent goal account When getting the individual goal account Then a goal account not found error is thrown`() {
+    fun `Given a goal account that does not exist When getting the individual goal account Then a goal account not found error is thrown`() {
         // Given
         val goalAccountId = java.util.UUID.randomUUID()
         whenever(goalAccountRepository.findById(goalAccountId)).thenReturn(Optional.empty())

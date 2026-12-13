@@ -144,7 +144,7 @@ class MainAccountWithdrawIntegrationTest {
         }
 
         @Test
-        fun `Given two concurrent withdraw requests with the same requestId When the withdrawals run Then exactly one succeeds and the duplicate is rejected without double-debiting`() {
+        fun `Given two concurrent withdraw requests with the same requestId When the withdrawals run Then exactly one succeeds and the duplicate is rejected without debiting twice`() {
             // Given
             val customerId = generateCustomerId()
             `Arrange customer in db`(customerId, TestFixtures.TIMESTAMP)

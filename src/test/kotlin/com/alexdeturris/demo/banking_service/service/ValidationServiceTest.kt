@@ -559,7 +559,7 @@ class ValidationServiceTest {
     }
 
     @Test
-    fun `Given a transfer with a non-positive amount When a transfer request is sent Then invalid field error is thrown`() {
+    fun `Given a transfer with an amount that is not positive When a transfer request is sent Then invalid field error is thrown`() {
         // Given
         val customerId = generateCustomerId()
         val request = generateTransferRequest(customerId = customerId, amount = BigDecimal.ZERO)
@@ -573,7 +573,7 @@ class ValidationServiceTest {
     }
 
     @Test
-    fun `Given a transfer with a non-existent source account When a transfer request is sent Then account not found error is thrown`() {
+    fun `Given a transfer with a source account that does not exist When a transfer request is sent Then account not found error is thrown`() {
         // Given
         val customerId = generateCustomerId()
         val request = generateTransferRequest(customerId = customerId)
@@ -589,7 +589,7 @@ class ValidationServiceTest {
     }
 
     @Test
-    fun `Given a transfer with a non-existent destination account When a transfer request is sent Then account not found error is thrown`() {
+    fun `Given a transfer with a destination account that does not exist When a transfer request is sent Then account not found error is thrown`() {
         // Given
         val customerId = generateCustomerId()
         val mainAccount = generateMainAccountEntity(generateMainAccountCreationRequest(customerId = customerId))

@@ -178,7 +178,7 @@ class MainAccountServiceTest {
     }
 
     @Test
-    fun `Given validation fails When deposit runs Then no ledger entry is posted`() {
+    fun `Given validation fails When deposit runs Then no transaction snapshot is posted`() {
         // Given
         val request = generateDepositRequest()
         val validationFailure = ValidationException(ErrorCode.INVALID_FIELD.code, "invalid amount")
@@ -280,7 +280,7 @@ class MainAccountServiceTest {
     }
 
     @Test
-    fun `Given validation fails When withdraw runs Then no ledger entry is posted`() {
+    fun `Given validation fails When withdraw runs Then no transaction snapshot is posted`() {
         // Given
         val request = generateWithdrawRequest()
         val validationFailure = ValidationException(ErrorCode.INSUFFICIENT_FUNDS.code, "insufficient funds")

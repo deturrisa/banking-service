@@ -102,7 +102,7 @@ class GoalAccountCloseIntegrationTest {
     @Nested
     inner class UnhappyPaths {
         @Test
-        fun `Given two concurrent close requests with the same requestId When the goal account is closed Then exactly one succeeds and the duplicate is rejected without double-sweeping`() {
+        fun `Given two concurrent close requests with the same requestId When the goal account is closed Then exactly one succeeds and the duplicate is rejected without sweeping twice`() {
             // Given
             val customerId = generateCustomerId()
             val initialBalance = BigDecimal("4000")

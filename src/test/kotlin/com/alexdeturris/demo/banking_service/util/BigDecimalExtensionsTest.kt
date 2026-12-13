@@ -8,7 +8,7 @@ import java.math.BigDecimal
 @UnitTest
 class BigDecimalExtensionsTest {
     @Test
-    fun `Given a scale-0 amount When converting to money Then the amount is padded to scale 2`() {
+    fun `Given an amount with scale 0 When converting to money Then the amount is padded to scale 2`() {
         // Given
         val amount = BigDecimal("1000")
 
@@ -20,7 +20,7 @@ class BigDecimalExtensionsTest {
     }
 
     @Test
-    fun `Given a scale-2 amount When converting to money Then the amount is unchanged`() {
+    fun `Given an amount with scale 2 When converting to money Then the amount is unchanged`() {
         // Given
         val amount = BigDecimal("1000.00")
 

@@ -99,7 +99,7 @@ class GoalAccountServiceTest {
     }
 
     @Test
-    fun `Given a goal account creation request with an initial balance When request is sent Then the ledger is posted with the initial balance`() {
+    fun `Given a goal account creation request with an initial balance When request is sent Then transaction snapshots are posted with the initial balance`() {
         // Given
         val request = generateGoalAccountCreationRequest(initialBalance = BigDecimal("10000.00"))
         whenever(repository.save(any()))
@@ -113,7 +113,7 @@ class GoalAccountServiceTest {
     }
 
     @Test
-    fun `Given validation fails When goal account creation runs Then no account is persisted and no ledger is posted`() {
+    fun `Given validation fails When goal account creation runs Then no account is persisted and no transaction snapshot is posted`() {
         // Given
         val request = generateGoalAccountCreationRequest()
         val validationFailure = ValidationException(ErrorCode.GOAL_ACCOUNT_LIMIT_REACHED.code, "limit reached")

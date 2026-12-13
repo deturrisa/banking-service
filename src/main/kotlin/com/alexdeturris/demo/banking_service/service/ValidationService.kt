@@ -310,6 +310,7 @@ class ValidationService(
         }
     }
 
+    // TODO make account length configirable at application level. At DB level it should be larger than the config
     companion object {
         private const val MAX_ACCOUNT_NAME_LENGTH = 25
     }

@@ -63,7 +63,7 @@ class TransferServiceTest {
     }
 
     @Test
-    fun `Given a valid transfer request When transfer is executed Then both ledger legs are posted`() {
+    fun `Given a valid transfer request When transfer is executed Then both transaction snapshots are posted`() {
         // Given
         val request = generateTransferRequest(amount = BigDecimal("1000"))
         val sourceSnapshot = generateTransactionSnapshot(operationType = OperationType.TRANSFER, requestId = request.requestId)
@@ -80,7 +80,7 @@ class TransferServiceTest {
     }
 
     @Test
-    fun `Given a completed transfer with the same requestId When transfer is executed Then the original result is returned without posting new legs`() {
+    fun `Given a completed transfer with the same requestId When transfer is executed Then the original result is returned without posting new transaction snapshots`() {
         // Given
         val request = generateTransferRequest()
         val existingSnapshot = generateTransactionSnapshot(operationType = OperationType.TRANSFER, requestId = request.requestId)

@@ -127,7 +127,7 @@ class TransactionService(
         amount: BigDecimal,
     ): TransactionSnapshot {
         logger.info("Posting transactions for operation ${OperationType.TRANSFER} with requestId: $requestId")
-        val legs =
+        val transactionSnapshots =
             listOf(
                 TransactionSnapshot(
                     id = UUID.randomUUID(),
@@ -150,7 +150,7 @@ class TransactionService(
                     timestamp = clock.instant(),
                 ),
             )
-        return transactionSnapshotRepository.saveAll(legs).first()
+        return transactionSnapshotRepository.saveAll(transactionSnapshots).first()
     }
 
     fun postGoalAccountCloseSweepTransactions(

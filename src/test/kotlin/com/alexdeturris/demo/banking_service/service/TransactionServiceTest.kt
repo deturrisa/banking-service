@@ -13,6 +13,7 @@ import com.alexdeturris.demo.banking_service.util.TestFixtures.generateMainAccou
 import com.alexdeturris.demo.banking_service.util.TestFixtures.generateRequestId
 import com.alexdeturris.demo.banking_service.util.UnitTest
 import com.nhaarman.mockitokotlin2.any
+import com.nhaarman.mockitokotlin2.never
 import com.nhaarman.mockitokotlin2.verify
 import com.nhaarman.mockitokotlin2.whenever
 import org.assertj.core.api.Assertions.assertThat
@@ -196,7 +197,7 @@ class TransactionServiceTest {
     }
 
     @Test
-    fun `Given a transfer When the transfer is posted Then the source leg snapshot is returned`() {
+    fun `Given a transfer When the transfer is posted Then the source transaction snapshot is returned`() {
         // Given
         val expectedRequestId = generateRequestId()
         val sourceAccountId = UUID.randomUUID()
@@ -210,7 +211,7 @@ class TransactionServiceTest {
     }
 
     @Test
-    fun `Given a goal account creation request without an initial balance When goal account creation transactions are posted Then only a zero-amount credit snapshot is recorded`() {
+    fun `Given a goal account creation request without an initial balance When goal account creation transactions are posted Then only a credit snapshot with zero amount is recorded`() {
         // Given
         val request = generateGoalAccountCreationRequest(initialBalance = null)
         val goalAccountEntity = generateGoalAccountEntity(request)
@@ -284,5 +285,44 @@ class TransactionServiceTest {
                     snapshot.timestamp == TIMESTAMP
             },
         )
+    }
+
+    @Test
+    fun `Given a main account creation When the transaction is posted Then exactly one transaction snapshot is saved`() {
+        // Given
+        val account = generateMainAccount()
+
+        // When
+        service.postMainAccountCreationTransaction(generateRequestId(), account, BigDecimal("10000"))
+
+        // Then
+        verify(transactionSnapshotRepository).save(any())
+        verify(transactionSnapshotRepository, never()).saveAll(any<List<TransactionSnapshot>>())
+    }
+
+    @Test
+    fun `Given a deposit When the transaction is posted Then exactly one transaction snapshot is saved`() {
+        // Given
+        val account = generateMainAccount()
+
+        // When
+        service.postDepositTransaction(generateRequestId(), account.id, BigDecimal("1000"))
+
+        // Then
+        verify(transactionSnapshotRepository).save(any())
+        verify(transactionSnapshotRepository, never()).saveAll(any<List<TransactionSnapshot>>())
+    }
+
+    @Test
+    fun `Given a withdrawal When the transaction is posted Then exactly one transaction snapshot is saved`() {
+        // Given
+        val account = generateMainAccount()
+
+        // When
+        service.postWithdrawTransaction(generateRequestId(), account.id, BigDecimal("1000"))
+
+        // Then
+        verify(transactionSnapshotRepository).save(any())
+        verify(transactionSnapshotRepository, never()).saveAll(any<List<TransactionSnapshot>>())
     }
 }

@@ -113,7 +113,7 @@ class BalanceServiceTest {
     }
 
     @Test
-    fun `Given no goal accounts When their balances are requested Then an empty map is returned without querying the ledger`() {
+    fun `Given no goal accounts When their balances are requested Then an empty map is returned without querying transaction snapshots`() {
         // When
         val result = service.getGoalAccountBalances(emptyList())
 

@@ -67,7 +67,7 @@ class AccountQueryServiceIntegrationTest {
     }
 
     @Test
-    fun `Given a customer with a main account and goal accounts When getting the total balance Then the sum of all ledger-derived balances is returned`() {
+    fun `Given a customer with a main account and goal accounts When getting the total balance Then the sum of all balances derived from transaction snapshots is returned`() {
         // Given
         val customerId = generateCustomerId()
         `Arrange customer in db`(customerId)
@@ -98,7 +98,7 @@ class AccountQueryServiceIntegrationTest {
     }
 
     @Test
-    fun `Given a customer with a funded main account When getting the main account Then the account with its ledger-derived balance is returned`() {
+    fun `Given a customer with a funded main account When getting the main account Then the account with its balance derived from transaction snapshots is returned`() {
         // Given
         val customerId = generateCustomerId()
         `Arrange customer in db`(customerId)
