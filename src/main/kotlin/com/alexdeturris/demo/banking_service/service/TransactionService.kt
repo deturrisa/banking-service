@@ -2,7 +2,6 @@ package com.alexdeturris.demo.banking_service.service
 
 import com.alexdeturris.demo.banking_service.entity.OperationType
 import com.alexdeturris.demo.banking_service.entity.TransactionSnapshot
-import com.alexdeturris.demo.banking_service.entity.TransactionStatus
 import com.alexdeturris.demo.banking_service.entity.TransactionType
 import com.alexdeturris.demo.banking_service.model.GoalAccount
 import com.alexdeturris.demo.banking_service.model.MainAccount
@@ -34,7 +33,6 @@ class TransactionService(
                 accountId = account.id,
                 amount = (amount ?: BigDecimal.ZERO).toScale2(),
                 operationType = OperationType.CREATE_MAIN_ACCOUNT,
-                status = TransactionStatus.COMPLETED,
                 requestId = requestId,
                 timestamp = clock.instant(),
             ),
@@ -56,7 +54,6 @@ class TransactionService(
                     accountId = accountId,
                     amount = amount.toScale2(),
                     operationType = OperationType.DEPOSIT,
-                    status = TransactionStatus.COMPLETED,
                     requestId = requestId,
                     timestamp = clock.instant(),
                 ),
@@ -77,7 +74,6 @@ class TransactionService(
                     accountId = accountId,
                     amount = amount.toScale2(),
                     operationType = OperationType.WITHDRAW,
-                    status = TransactionStatus.COMPLETED,
                     requestId = requestId,
                     timestamp = clock.instant(),
                 ),
@@ -100,7 +96,6 @@ class TransactionService(
                 accountId = account.id,
                 amount = normalizedAmount ?: BigDecimal.ZERO.toScale2(),
                 operationType = OperationType.CREATE_GOAL_ACCOUNT,
-                status = TransactionStatus.COMPLETED,
                 requestId = requestId,
                 timestamp = clock.instant(),
             )
@@ -112,7 +107,6 @@ class TransactionService(
                     accountId = account.mainAccountId,
                     amount = it,
                     operationType = OperationType.CREATE_GOAL_ACCOUNT,
-                    status = TransactionStatus.COMPLETED,
                     requestId = requestId,
                     timestamp = clock.instant(),
                 )
@@ -136,7 +130,6 @@ class TransactionService(
                     accountId = sourceAccountId,
                     amount = amount.toScale2(),
                     operationType = OperationType.TRANSFER,
-                    status = TransactionStatus.COMPLETED,
                     requestId = requestId,
                     timestamp = clock.instant(),
                 ),
@@ -146,7 +139,6 @@ class TransactionService(
                     accountId = destinationAccountId,
                     amount = amount.toScale2(),
                     operationType = OperationType.TRANSFER,
-                    status = TransactionStatus.COMPLETED,
                     requestId = requestId,
                     timestamp = clock.instant(),
                 ),
@@ -172,7 +164,6 @@ class TransactionService(
                     accountId = goalAccountId,
                     amount = amount.toScale2(),
                     operationType = OperationType.CLOSE_GOAL_ACCOUNT,
-                    status = TransactionStatus.COMPLETED,
                     requestId = requestId,
                     timestamp = clock.instant(),
                 ),
@@ -182,7 +173,6 @@ class TransactionService(
                     accountId = mainAccountId,
                     amount = amount.toScale2(),
                     operationType = OperationType.CLOSE_GOAL_ACCOUNT,
-                    status = TransactionStatus.COMPLETED,
                     requestId = requestId,
                     timestamp = clock.instant(),
                 ),

@@ -3,7 +3,6 @@ package com.alexdeturris.demo.banking_service.integration
 import com.alexdeturris.demo.banking_service.entity.AccountStatus
 import com.alexdeturris.demo.banking_service.entity.CustomerEntity
 import com.alexdeturris.demo.banking_service.entity.OperationType
-import com.alexdeturris.demo.banking_service.entity.TransactionStatus
 import com.alexdeturris.demo.banking_service.entity.TransactionType
 import com.alexdeturris.demo.banking_service.repository.CustomerRepository
 import com.alexdeturris.demo.banking_service.repository.MainAccountRepository
@@ -59,7 +58,6 @@ class MainAccountCreationIntegrationTest {
         assertThat(savedSnapshot).isNotNull
         assertThat(savedSnapshot.type).isEqualTo(TransactionType.CREDIT)
         assertThat(savedSnapshot.operationType).isEqualTo(OperationType.CREATE_MAIN_ACCOUNT)
-        assertThat(savedSnapshot.status).isEqualTo(TransactionStatus.COMPLETED)
         assertThat(savedSnapshot.amount).isEqualByComparingTo(BigDecimal("10000"))
         assertThat(savedSnapshot.accountId).isEqualTo(result.id)
         assertThat(savedSnapshot.requestId).isEqualTo(request.requestId)

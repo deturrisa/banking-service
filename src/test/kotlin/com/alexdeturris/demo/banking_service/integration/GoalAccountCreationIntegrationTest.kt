@@ -4,7 +4,6 @@ import com.alexdeturris.demo.banking_service.entity.AccountStatus
 import com.alexdeturris.demo.banking_service.entity.CustomerEntity
 import com.alexdeturris.demo.banking_service.entity.OperationType
 import com.alexdeturris.demo.banking_service.entity.TransactionSnapshot
-import com.alexdeturris.demo.banking_service.entity.TransactionStatus
 import com.alexdeturris.demo.banking_service.entity.TransactionType
 import com.alexdeturris.demo.banking_service.exception.ErrorCode
 import com.alexdeturris.demo.banking_service.exception.IdempotencyConflictException
@@ -95,7 +94,6 @@ class GoalAccountCreationIntegrationTest {
                     .single { it.type == TransactionType.CREDIT }
             assertThat(creditSnapshot.type).isEqualTo(TransactionType.CREDIT)
             assertThat(creditSnapshot.operationType).isEqualTo(OperationType.CREATE_GOAL_ACCOUNT)
-            assertThat(creditSnapshot.status).isEqualTo(TransactionStatus.COMPLETED)
             assertThat(creditSnapshot.amount).isEqualByComparingTo(BigDecimal.ZERO)
             assertThat(creditSnapshot.accountId).isEqualTo(result.id)
         }
@@ -126,7 +124,6 @@ class GoalAccountCreationIntegrationTest {
                     .single { it.type == TransactionType.CREDIT }
             assertThat(creditSnapshot.type).isEqualTo(TransactionType.CREDIT)
             assertThat(creditSnapshot.operationType).isEqualTo(OperationType.CREATE_GOAL_ACCOUNT)
-            assertThat(creditSnapshot.status).isEqualTo(TransactionStatus.COMPLETED)
             assertThat(creditSnapshot.amount).isEqualByComparingTo(initialBalance)
             assertThat(creditSnapshot.accountId).isEqualTo(result.id)
 
@@ -136,7 +133,6 @@ class GoalAccountCreationIntegrationTest {
                     .single { it.type == TransactionType.DEBIT }
             assertThat(debitSnapshot.type).isEqualTo(TransactionType.DEBIT)
             assertThat(debitSnapshot.operationType).isEqualTo(OperationType.CREATE_GOAL_ACCOUNT)
-            assertThat(debitSnapshot.status).isEqualTo(TransactionStatus.COMPLETED)
             assertThat(debitSnapshot.amount).isEqualByComparingTo(initialBalance)
             assertThat(debitSnapshot.accountId).isEqualTo(mainAccount.id)
         }
@@ -276,7 +272,6 @@ class GoalAccountCreationIntegrationTest {
                     accountId = mainAccount.id,
                     amount = BigDecimal("10000"),
                     operationType = OperationType.DEPOSIT,
-                    status = TransactionStatus.COMPLETED,
                     requestId = request.requestId,
                     timestamp = TestFixtures.TIMESTAMP,
                 ),

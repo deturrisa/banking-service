@@ -3,7 +3,6 @@ package com.alexdeturris.demo.banking_service.integration
 import com.alexdeturris.demo.banking_service.entity.CustomerEntity
 import com.alexdeturris.demo.banking_service.entity.OperationType
 import com.alexdeturris.demo.banking_service.entity.TransactionSnapshot
-import com.alexdeturris.demo.banking_service.entity.TransactionStatus
 import com.alexdeturris.demo.banking_service.entity.TransactionType
 import com.alexdeturris.demo.banking_service.exception.ErrorCode
 import com.alexdeturris.demo.banking_service.exception.IdempotencyConflictException
@@ -76,7 +75,6 @@ class MainAccountWithdrawIntegrationTest {
             assertThat(savedSnapshot.id).isEqualTo(result.id)
             assertThat(savedSnapshot.type).isEqualTo(TransactionType.DEBIT)
             assertThat(savedSnapshot.operationType).isEqualTo(OperationType.WITHDRAW)
-            assertThat(savedSnapshot.status).isEqualTo(TransactionStatus.COMPLETED)
             assertThat(savedSnapshot.amount).isEqualByComparingTo(BigDecimal("2500"))
             assertThat(savedSnapshot.accountId).isEqualTo(mainAccount.id)
             assertThat(savedSnapshot.requestId).isEqualTo(request.requestId)
@@ -129,7 +127,6 @@ class MainAccountWithdrawIntegrationTest {
                     accountId = mainAccount.id,
                     amount = BigDecimal("1000"),
                     operationType = OperationType.DEPOSIT,
-                    status = TransactionStatus.COMPLETED,
                     requestId = request.requestId,
                     timestamp = TestFixtures.TIMESTAMP,
                 ),

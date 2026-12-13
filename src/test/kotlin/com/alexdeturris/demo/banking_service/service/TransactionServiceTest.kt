@@ -2,7 +2,6 @@ package com.alexdeturris.demo.banking_service.service
 
 import com.alexdeturris.demo.banking_service.entity.OperationType
 import com.alexdeturris.demo.banking_service.entity.TransactionSnapshot
-import com.alexdeturris.demo.banking_service.entity.TransactionStatus
 import com.alexdeturris.demo.banking_service.entity.TransactionType
 import com.alexdeturris.demo.banking_service.model.GoalAccount
 import com.alexdeturris.demo.banking_service.repository.TransactionSnapshotRepository
@@ -64,7 +63,6 @@ class TransactionServiceTest {
                     snapshot.accountId == account.id &&
                     snapshot.amount == BigDecimal("10000.00") &&
                     snapshot.operationType == OperationType.CREATE_MAIN_ACCOUNT &&
-                    snapshot.status == TransactionStatus.COMPLETED &&
                     snapshot.requestId == requestId &&
                     snapshot.timestamp == TIMESTAMP
             },
@@ -87,7 +85,6 @@ class TransactionServiceTest {
                     snapshot.accountId == account.id &&
                     snapshot.amount == BigDecimal("0.00") &&
                     snapshot.operationType == OperationType.CREATE_MAIN_ACCOUNT &&
-                    snapshot.status == TransactionStatus.COMPLETED &&
                     snapshot.requestId == requestId &&
                     snapshot.timestamp == TIMESTAMP
             },
@@ -112,14 +109,12 @@ class TransactionServiceTest {
                         accountId == account.id &&
                             amount == BigDecimal("10000.00") &&
                             operationType == OperationType.CREATE_GOAL_ACCOUNT &&
-                            status == TransactionStatus.COMPLETED &&
                             requestId == request.requestId
                     } &&
                     snapshots.single { it.type == TransactionType.DEBIT }.run {
                         accountId == account.mainAccountId &&
                             amount == BigDecimal("10000.00") &&
                             operationType == OperationType.CREATE_GOAL_ACCOUNT &&
-                            status == TransactionStatus.COMPLETED &&
                             requestId == request.requestId
                     }
             },
@@ -145,7 +140,6 @@ class TransactionServiceTest {
                         accountId == goalAccountId &&
                             amount == BigDecimal("5000.00") &&
                             operationType == OperationType.CLOSE_GOAL_ACCOUNT &&
-                            status == TransactionStatus.COMPLETED &&
                             requestId == expectedRequestId &&
                             timestamp == TIMESTAMP
                     } &&
@@ -153,7 +147,6 @@ class TransactionServiceTest {
                         accountId == mainAccountId &&
                             amount == BigDecimal("5000.00") &&
                             operationType == OperationType.CLOSE_GOAL_ACCOUNT &&
-                            status == TransactionStatus.COMPLETED &&
                             requestId == expectedRequestId &&
                             timestamp == TIMESTAMP
                     }
@@ -180,7 +173,6 @@ class TransactionServiceTest {
                         accountId == sourceAccountId &&
                             amount == BigDecimal("1000.00") &&
                             operationType == OperationType.TRANSFER &&
-                            status == TransactionStatus.COMPLETED &&
                             requestId == expectedRequestId &&
                             timestamp == TIMESTAMP
                     } &&
@@ -188,7 +180,6 @@ class TransactionServiceTest {
                         accountId == destinationAccountId &&
                             amount == BigDecimal("1000.00") &&
                             operationType == OperationType.TRANSFER &&
-                            status == TransactionStatus.COMPLETED &&
                             requestId == expectedRequestId &&
                             timestamp == TIMESTAMP
                     }
@@ -229,7 +220,6 @@ class TransactionServiceTest {
                             accountId == account.id &&
                             amount == BigDecimal("0.00") &&
                             operationType == OperationType.CREATE_GOAL_ACCOUNT &&
-                            status == TransactionStatus.COMPLETED &&
                             requestId == request.requestId &&
                             timestamp == TIMESTAMP
                     }
@@ -255,7 +245,6 @@ class TransactionServiceTest {
                     snapshot.accountId == account.id &&
                     snapshot.amount == BigDecimal("1000.00") &&
                     snapshot.operationType == OperationType.DEPOSIT &&
-                    snapshot.status == TransactionStatus.COMPLETED &&
                     snapshot.requestId == requestId &&
                     snapshot.timestamp == TIMESTAMP
             },
@@ -280,7 +269,6 @@ class TransactionServiceTest {
                     snapshot.accountId == account.id &&
                     snapshot.amount == BigDecimal("1000.00") &&
                     snapshot.operationType == OperationType.WITHDRAW &&
-                    snapshot.status == TransactionStatus.COMPLETED &&
                     snapshot.requestId == requestId &&
                     snapshot.timestamp == TIMESTAMP
             },
