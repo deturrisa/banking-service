@@ -6,8 +6,10 @@ import com.alexdeturris.demo.banking_service.util.TestFixtures.generateRequestId
 import com.alexdeturris.demo.banking_service.util.TestFixtures.generateTransactionSnapshot
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest
+import org.springframework.dao.DataIntegrityViolationException
 import java.math.BigDecimal
 import java.util.UUID
 
@@ -143,6 +145,30 @@ class TransactionSnapshotRepositoryTest {
 
         // Then
         assertThat(balances.map { it.accountId }).containsExactly(fundedAccountId)
+    }
+
+    @Test
+    fun `Given a negative amount When saving a snapshot Then the constraint rejects the write`() {
+        // Given
+        val snapshot = generateTransactionSnapshot(amount = BigDecimal("-100"))
+
+        // When
+        val thrown = assertThrows<DataIntegrityViolationException> { transactionSnapshotRepository.saveAndFlush(snapshot) }
+
+        // Then
+        assertThat(thrown).hasMessageContaining("CK_TRANSACTION_SNAPSHOT_AMOUNT_NON_NEGATIVE")
+    }
+
+    @Test
+    fun `Given a zero amount When saving a snapshot Then the write is allowed`() {
+        // Given
+        val snapshot = generateTransactionSnapshot(amount = BigDecimal.ZERO)
+
+        // When
+        val saved = transactionSnapshotRepository.saveAndFlush(snapshot)
+
+        // Then
+        assertThat(saved.amount).isEqualByComparingTo(BigDecimal.ZERO)
     }
 
     private fun saveSnapshot(
