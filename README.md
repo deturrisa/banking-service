@@ -12,11 +12,23 @@
 - [Development Lifecycle](#development-lifecycle)
 - [Design decisions](#design-decisions)
   - [Assumptions](#assumptions)
-- [Running](#running)
 
 # Background
 
-This banking-service is a Spring Boot / Kotlin project that serves as a POC for simple banking operations.
+This banking-service is a Spring Boot / Kotlin project that serves as a POC for simple banking operations. You can run the service as follows:
+
+```bash
+# default run of the happy paths
+./gradlew bootRun
+#or
+./gradlew bootRun --args='--case=happy'
+#unhappy paths
+./gradlew bootRun --args='--case=unhappy'
+#add a delay between cases
+./gradlew bootRun --args='--case=happy   --case-delay=5'
+#test
+./gradlew test
+```
 
 The bank supports two types of accounts:
 
@@ -239,18 +251,3 @@ sequenceDiagram
 - No REST layer, entry points are within the service directly.
 - Assume customer has onboarded successfully via a service that is out of scope.
 - It was overlooked that customer *should* provide an initial amount so in the scope of this project a customer can open an account with zero or more amount
-
-# Running
-
-```bash
-# default run of the happy paths
-./gradlew bootRun
-#or
-./gradlew bootRun --args='--case=happy'
-#unhappy paths
-./gradlew bootRun --args='--case=unhappy'
-#add a delay between cases
-./gradlew bootRun --args='--case=happy   --case-delay=5'
-#test
-./gradlew test
-```
