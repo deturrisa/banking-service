@@ -15,7 +15,7 @@
 
 # Background
 
-This banking-service is a Spring Boot / Kotlin project that serves as a POC for simple banking operations.
+This banking-service is a Spring Boot / Kotlin project that serves as a POC for simple banking operations. You can run the service as follows:
 
 ```bash
 # default run of the happy paths
