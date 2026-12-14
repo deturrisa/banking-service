@@ -263,6 +263,32 @@ class ValidationServiceTest {
     }
 
     @Test
+    fun `Given a negative initial amount When main account creation request is sent Then creation is rejected`() {
+        // Given
+        val request = generateMainAccountCreationRequest(amount = BigDecimal("-10000"))
+
+        // When
+        val thrown = assertThrows<ValidationException> { service.validate(request) }
+
+        // Then
+        assertThat(thrown.errorCode).isEqualTo(ErrorCode.INVALID_INITIAL_BALANCE.code)
+        assertThat(thrown.message).contains("-10000")
+    }
+
+    @Test
+    fun `Given a zero initial amount When main account creation request is sent Then no exception is thrown`() {
+        // Given
+        val request = generateMainAccountCreationRequest(amount = BigDecimal.ZERO)
+        whenever(customerRepository.existsById(request.customerId)).thenReturn(true)
+
+        // When
+        service.validate(request)
+
+        // Then
+        verify(mainAccountRepository).existsByCustomerId(request.customerId)
+    }
+
+    @Test
     fun `Given a closed main account When ownership validation is requested Then exception thrown`() {
         // Given
         val customerId = generateCustomerId()

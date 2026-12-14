@@ -48,6 +48,7 @@ CREATE TABLE IF NOT EXISTS transaction_snapshot (
     CONSTRAINT pk_transaction_snapshot PRIMARY KEY (id),
     CONSTRAINT uk_transaction_snapshot_request_id_type UNIQUE (request_id, type),
     CONSTRAINT ck_transaction_snapshot_type CHECK (type IN ('CREDIT', 'DEBIT')),
+    CONSTRAINT ck_transaction_snapshot_amount_non_negative CHECK (amount >= 0),
     CONSTRAINT ck_transaction_snapshot_operation_type CHECK (
         operation_type IN (
             'CREATE_MAIN_ACCOUNT',

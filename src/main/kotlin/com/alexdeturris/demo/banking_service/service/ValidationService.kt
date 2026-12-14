@@ -38,6 +38,7 @@ class ValidationService(
     fun validate(request: MainAccountCreationRequest): Unit =
         with(request) {
             validateDenominationSupported(currencyProperties.mainAccountSupported)
+            validateInitialAmountNotNegative()
             validateCustomerExists(customerId)
             validateCustomerHasNoMainAccount()
         }
@@ -193,6 +194,16 @@ class ValidationService(
             throw ValidationException(
                 errorCode = ErrorCode.UNSUPPORTED_CURRENCY.code,
                 message = "Denomination '$denomination' is not supported; supported denominations: $supported",
+            )
+        }
+    }
+
+    private fun MainAccountCreationRequest.validateInitialAmountNotNegative() {
+        val initial = amount ?: return
+        if (initial.signum() < 0) {
+            throw ValidationException(
+                errorCode = ErrorCode.INVALID_INITIAL_BALANCE.code,
+                message = "Initial amount '$initial' must not be negative",
             )
         }
     }
