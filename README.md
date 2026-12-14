@@ -67,11 +67,135 @@ Withdraws and transfer operations take a pessimistic write lock on the source ac
 
 ## UML
 
-![UML class diagram](docs/images/uml.jpeg)
+```mermaid
+classDiagram
+    class Customer {
+        +String id
+        +String name
+        +Instant createdAt
+        +Instant updatedAt
+    }
+
+    class MainAccount {
+        +UUID id
+        +String customerId
+        +String accountNumber
+        +AccountStatus status
+        +String denomination
+        +String requestId
+        +Instant createdAt
+        +Instant updatedAt
+    }
+
+    class GoalAccount {
+        +UUID id
+        +String customerId
+        +UUID mainAccountId
+        +String accountName
+        +AccountStatus status
+        +String denomination
+        +String requestId
+        +Instant createdAt
+        +Instant updatedAt
+    }
+
+    class TransactionSnapshot {
+        +UUID id
+        +TransactionType type
+        +UUID accountId
+        +BigDecimal amount
+        +OperationType operationType
+        +String requestId
+        +Instant timestamp
+    }
+
+    class AccountStatus {
+        <<enumeration>>
+        ACTIVE
+        CLOSED
+    }
+
+    class TransactionType {
+        <<enumeration>>
+        CREDIT
+        DEBIT
+    }
+
+    class OperationType {
+        <<enumeration>>
+        CREATE_MAIN_ACCOUNT
+        CREATE_GOAL_ACCOUNT
+        DEPOSIT
+        WITHDRAW
+        TRANSFER
+        CLOSE_GOAL_ACCOUNT
+    }
+
+    Customer "1" --> "1" MainAccount
+    Customer "1" --> "*" GoalAccount
+    MainAccount "1" --> "*" GoalAccount
+    TransactionSnapshot ..> MainAccount : accountId
+    TransactionSnapshot ..> GoalAccount : accountId
+    MainAccount --> AccountStatus
+    GoalAccount --> AccountStatus
+    TransactionSnapshot --> TransactionType
+    TransactionSnapshot --> OperationType
+
+    note for Customer "PK on id"
+    note for MainAccount "PK on id<br/>UK on customerId, accountNumber and requestId"
+    note for GoalAccount "PK on id<br/>FK on customerId and mainAccountId<br/>UK on requestId"
+    note for TransactionSnapshot "PK on id<br/>UK on (requestId, type)"
+```
 
 ## Sequence Diagram
 
-![Sequence diagram](docs/images/sequence-diagram.jpeg)
+```mermaid
+sequenceDiagram
+    actor Client
+    participant MainAccountService
+    participant GoalAccountService
+    participant TransferService
+    participant TransactionService
+    participant BalanceService
+
+    Note over Client,BalanceService: Create Main Account
+    Client->>MainAccountService: create(request)
+    MainAccountService->>TransactionService: post CREDIT snapshot (optional initial amount)
+    MainAccountService-->>Client: MainAccount
+
+    Note over Client,BalanceService: Deposit
+    Client->>MainAccountService: deposit(request)
+    MainAccountService->>TransactionService: post CREDIT snapshot
+    MainAccountService-->>Client: TransactionSnapshot
+
+    Note over Client,BalanceService: Withdraw
+    Client->>MainAccountService: withdraw(request)
+    MainAccountService->>TransactionService: post DEBIT snapshot
+    MainAccountService-->>Client: TransactionSnapshot
+
+    Note over Client,BalanceService: Create Goal Account
+    Client->>GoalAccountService: create(request)
+    GoalAccountService->>TransactionService: post CREDIT snapshot on goal
+    opt funded from main
+        GoalAccountService->>TransactionService: post DEBIT snapshot on main
+    end
+    GoalAccountService-->>Client: GoalAccount
+
+    Note over Client,BalanceService: Transfer
+    Client->>TransferService: transfer(request)
+    TransferService->>TransactionService: post DEBIT snapshot on source
+    TransferService->>TransactionService: post CREDIT snapshot on destination
+    TransferService-->>Client: result
+
+    Note over Client,BalanceService: Close Goal Account
+    Client->>GoalAccountService: close(request)
+    GoalAccountService->>BalanceService: get remaining balance
+    opt remaining is greater than zero
+        GoalAccountService->>TransactionService: post DEBIT snapshot on goal
+        GoalAccountService->>TransactionService: post CREDIT snapshot on main
+    end
+    GoalAccountService-->>Client: closed GoalAccount
+```
 
 # Development Lifecycle
 
