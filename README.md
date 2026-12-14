@@ -6,6 +6,7 @@
 - [Idempotent behaviour](#idempotent-behaviour)
 - [Concurrency](#concurrency)
 - [Validation](#validation)
+- [Diagrams](#diagrams)
   - [UML](#uml)
   - [Sequence Diagram](#sequence-diagram)
 - [Development Lifecycle](#development-lifecycle)
@@ -79,6 +80,8 @@ Withdraws and transfer operations take a pessimistic write lock on the source ac
 - Goal-account limit per main account
 - Sufficient funds (where required)
 - Cannot transfer to same account
+
+# Diagrams
 
 ## UML
 
