@@ -13,6 +13,9 @@ spring:
 logging:
   level:
     root: ${BANKING_LOGGING_LEVEL:INFO}
+    org.springframework: WARN
+    org.hibernate: WARN
+    com.zaxxer.hikari: WARN
 
 banking:
   goal-account:

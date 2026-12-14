@@ -21,6 +21,7 @@ import com.alexdeturris.demo.banking_service.util.TestFixtures.generateMainAccou
 import com.alexdeturris.demo.banking_service.util.TestFixtures.generateTransferRequest
 import com.alexdeturris.demo.banking_service.util.TestFixtures.generateWithdrawRequest
 import com.alexdeturris.demo.banking_service.util.UnitTest
+import com.alexdeturris.demo.banking_service.util.maskCustomerId
 import com.nhaarman.mockitokotlin2.any
 import com.nhaarman.mockitokotlin2.whenever
 import org.assertj.core.api.Assertions.assertThat
@@ -81,7 +82,7 @@ class ValidationServiceTest {
 
         // Then
         assertThat(thrown.errorCode).isEqualTo(ErrorCode.CUSTOMER_NOT_FOUND.code)
-        assertThat(thrown.message).contains(customerId)
+        assertThat(thrown.message).contains(customerId.maskCustomerId()).doesNotContain(customerId)
         verify(mainAccountRepository, never()).existsByCustomerId(any())
     }
 
@@ -98,7 +99,7 @@ class ValidationServiceTest {
 
         // Then
         assertThat(thrown.errorCode).isEqualTo(ErrorCode.CUSTOMER_ALREADY_HAS_MAIN_ACCOUNT.code)
-        assertThat(thrown.message).contains(customerId)
+        assertThat(thrown.message).contains(customerId.maskCustomerId()).doesNotContain(customerId)
     }
 
     @Test
@@ -143,7 +144,9 @@ class ValidationServiceTest {
 
         // Then
         assertThat(thrown.errorCode).isEqualTo(ErrorCode.MAIN_ACCOUNT_INVALID_OWNERSHIP.code)
-        assertThat(thrown.message).contains(foreignAccount.id.toString(), request.customerId)
+        assertThat(thrown.message)
+            .contains(foreignAccount.id.toString(), request.customerId.maskCustomerId())
+            .doesNotContain(request.customerId)
     }
 
     @Test
@@ -337,7 +340,9 @@ class ValidationServiceTest {
 
         // Then
         assertThat(thrown.errorCode).isEqualTo(ErrorCode.MAIN_ACCOUNT_INVALID_OWNERSHIP.code)
-        assertThat(thrown.message).contains(foreignAccount.id.toString(), request.customerId)
+        assertThat(thrown.message)
+            .contains(foreignAccount.id.toString(), request.customerId.maskCustomerId())
+            .doesNotContain(request.customerId)
     }
 
     @Test
@@ -427,7 +432,9 @@ class ValidationServiceTest {
 
         // Then
         assertThat(thrown.errorCode).isEqualTo(ErrorCode.MAIN_ACCOUNT_INVALID_OWNERSHIP.code)
-        assertThat(thrown.message).contains(foreignAccount.id.toString(), request.customerId)
+        assertThat(thrown.message)
+            .contains(foreignAccount.id.toString(), request.customerId.maskCustomerId())
+            .doesNotContain(request.customerId)
     }
 
     @Test

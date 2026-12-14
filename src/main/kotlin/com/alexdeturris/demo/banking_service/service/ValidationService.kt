@@ -20,6 +20,7 @@ import com.alexdeturris.demo.banking_service.model.WithdrawRequest
 import com.alexdeturris.demo.banking_service.repository.CustomerRepository
 import com.alexdeturris.demo.banking_service.repository.GoalAccountRepository
 import com.alexdeturris.demo.banking_service.repository.MainAccountRepository
+import com.alexdeturris.demo.banking_service.util.maskCustomerId
 import org.springframework.stereotype.Service
 import java.math.BigDecimal
 import java.util.UUID
@@ -200,7 +201,7 @@ class ValidationService(
         if (mainAccountRepository.existsByCustomerId(customerId)) {
             throw ValidationException(
                 errorCode = ErrorCode.CUSTOMER_ALREADY_HAS_MAIN_ACCOUNT.code,
-                message = "Customer '$customerId' already has a main account",
+                message = "Customer '${customerId.maskCustomerId()}' already has a main account",
             )
         }
     }
@@ -227,9 +228,10 @@ class ValidationService(
             )
         }
         if (mainAccount.customerId != customerId) {
+            val maskedCustomerId = customerId.maskCustomerId()
             throw ValidationException(
                 errorCode = ErrorCode.MAIN_ACCOUNT_INVALID_OWNERSHIP.code,
-                message = "Main account '${mainAccount.id}' does not belong to customer '$customerId'",
+                message = "Main account '${mainAccount.id}' does not belong to customer '$maskedCustomerId'",
             )
         }
     }
@@ -274,10 +276,11 @@ class ValidationService(
         goalAccount: GoalAccountEntity,
         customerId: String,
     ) {
+        val maskedCustomerId = customerId.maskCustomerId()
         if (goalAccount.customerId != customerId) {
             throw ValidationException(
                 errorCode = ErrorCode.GOAL_ACCOUNT_INVALID_OWNERSHIP.code,
-                message = "Goal account '${goalAccount.id}' does not belong to customer '$customerId'",
+                message = "Goal account '${goalAccount.id}' does not belong to customer '$maskedCustomerId'",
             )
         }
     }
@@ -305,7 +308,7 @@ class ValidationService(
         if (!customerRepository.existsById(customerId)) {
             throw RecordDoesNotExistException(
                 errorCode = ErrorCode.CUSTOMER_NOT_FOUND.code,
-                message = "Customer '$customerId' does not exist",
+                message = "Customer '${customerId.maskCustomerId()}' does not exist",
             )
         }
     }
